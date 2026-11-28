@@ -1,4 +1,27 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "code",
+      "name": "Code",
+      "version": "v05 TEST",
+      "author": "JimmyRespawn",
+      "description": "深色代码编辑器风格。按键时显示带行号和语法配色的字符，顶栏显示连接方式与电量。",
+      "target": "rainy75v2-ips",
+      "startAddress": "0x08004000",
+      "file": "marketplace/code/Rainy75V2_IPS_Code_v05_TEST.bin",
+      "bytes": 506504,
+      "sha256": "ab03ae18b06942d1739b4e5565acdd6050088e18821d520b2621b7c93fb53b2c",
+      "license": "Public distribution through this catalog is authorized. The original firmware retains its original terms.",
+      "sourceUrl": "https://github.com/JimmyRespawn/RainyV2ScreenToolkit/tree/main/marketplace/code",
+      "hardwareTested": false,
+      "redistributionAllowed": true,
+      "preview": {
+        "width": 320,
+        "height": 172,
+        "type": "simulation",
+        "cover": "marketplace/code/cover.png"
+      }
+    }
+  ]
 }

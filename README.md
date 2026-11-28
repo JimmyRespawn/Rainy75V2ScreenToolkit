@@ -6,7 +6,7 @@ A browser toolkit for the **Rainy75 V2 IPS screen**: flash screen firmware, mana
 
 Made by **JimmyRespawn**.
 
-The web app and firmware are separate. **The public source tree contains no bundled, encoded, or hidden firmware BIN.** Choose your own firmware on the **Flash firmware** tab, or select an entry from the theme catalog. Local files stay in the current page session, are not uploaded, and are cleared when you reload.
+The **Flash firmware** tab downloads published themes on demand. You can also choose a local BIN, which stays in the current page session and is cleared when you reload.
 
 ## Features
 
@@ -67,7 +67,7 @@ Creates `release/RainyMurphy-offline.zip`. Send that ZIP to users; they extract 
 
 ## Firmware catalogs and private themes
 
-The public official and community catalogs start empty. Firmware catalog submissions can be proposed through pull requests. Build checks validate metadata, paths, file sizes, SHA-256, image structure, and **320 × 172** previews. Each entry requires a PNG cover and may include a GIF animation. Selecting a theme verifies the file and requires risk confirmation; it never starts flashing automatically.
+[Code · v05 TEST](marketplace/code/README.md) is the first public community theme. Firmware catalog submissions can be proposed through pull requests. Build checks validate metadata, paths, file sizes, SHA-256, image structure, and **320 × 172** previews. Each entry requires a PNG cover and may include a GIF animation. Selecting a theme verifies the file and requires risk confirmation; it never starts flashing automatically.
 
 The **official** folder is a catalog category, not a claim that this project is endorsed by the manufacturer.
 

@@ -12,6 +12,7 @@ firmware/local/
 # Private BongoCat firmware; keep local only
 /firmware/bongocat/
 
-# Never commit firmware binaries or BongoCat artifacts, regardless of location.
+# Keep firmware private except for explicitly approved public catalog assets.
 *.[bB][iI][nN]
 *[bB][oO][nN][gG][oO][cC][aA][tT]*
+!/marketplace/code/Rainy75V2_IPS_Code_v05_TEST.bin

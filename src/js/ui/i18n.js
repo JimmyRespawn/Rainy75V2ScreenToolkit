@@ -19,7 +19,7 @@
     " 个素材文件":" files",
     "HTTPS、localhost 或离线包":"HTTPS, localhost, or the offline package",
     "按需选择固件":"Choose firmware as needed",
-    "网页版默认不附带 BIN":"No BIN files included in the web version by default",
+    "社区主题可按需下载 BIN":"Download community theme BINs on demand",
     "固件使用说明":"Using firmware",
     "连接设备、控制灯光和管理动画可直接使用。更新彩屏、接收器或键盘主板时，请在「固件烧录」选择对应的 BIN。":"You can connect the device, control lighting, and manage animations right away. To update the screen, receiver, or keyboard mainboard, select the matching BIN on the Flash firmware tab.",
     "本地文件仅在当前页面处理，刷新后清空选择。":"This page handles local files on your device. Reloading clears your selection.",

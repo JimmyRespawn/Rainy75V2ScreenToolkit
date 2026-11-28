@@ -89,7 +89,11 @@
       }));
       const entries=results.flatMap(result=>result.status==='fulfilled'?result.value:[]),errors=results.filter(result=>result.status==='rejected').map(result=>result.reason.message);render(entries);loaded=errors.length===0;
       $('error-details').hidden=errors.length===0;$('error').textContent=errors.join('\n');
-      $('status').textContent=entries.length?'点击“播放预览”查看主题动画。':errors.length?'主题目录读取失败，请展开下方“查看原因”；也可以从电脑选文件。':'暂未收录主题。你也可以从电脑选文件。';
+      if(entries.length){
+        $('status').textContent=entries.some(entry=>entry.preview.animation)?'点击“播放预览”查看主题动画。':'';
+      }else{
+        $('status').textContent=errors.length?'主题目录读取失败，请展开下方“查看原因”；也可以从电脑选文件。':'暂未收录主题。你也可以从电脑选文件。';
+      }
     }finally{loadingList=false;updateActions();}
   }
 
