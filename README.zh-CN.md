@@ -56,7 +56,7 @@ npm run build
 | `src/js/firmware/` | BIN 校验、固件选择、IPS 烧录传输 |
 | `src/js/ui/` | 标签页、基础信息与动画管理 |
 | `doc/` | 使用、开发、部署与协议说明 |
-| `firmware/official/` | 官方固件目录清单，初始为空 |
+| `firmware/official/` | 官方固件目录，收录 IPS v0.02 原厂恢复固件 |
 | `marketplace/` | 社区固件清单、格式规范与提交模板 |
 | `scripts/` | 本地服务、检查和构建脚本 |
 | `test/` | 无硬件离线检查 |

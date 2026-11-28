@@ -95,7 +95,7 @@ The local ZIP is written to `release/RainyMurphy-offline-local.zip`. Private ent
 | `src/js/firmware/` | BIN validation, selection, and IPS flashing transport |
 | `src/js/ui/` | Tabs, device info, animation management, themes, appearance, and translations |
 | `doc/` | Usage, development, deployment, and protocol documentation (Chinese) |
-| `firmware/official/` | Public official-firmware catalog, initially empty |
+| `firmware/official/` | Official firmware catalog with the original IPS v0.02 recovery BIN |
 | `marketplace/` | Community catalog, schema, and submission example |
 | `scripts/` | Development server, validation, website builds, and offline packaging |
 | `test/` | Automated checks that do not require hardware |

@@ -1,4 +1,27 @@
 {
   "schemaVersion": 1,
-  "entries": []
+  "entries": [
+    {
+      "id": "ips-v0-02-original",
+      "name": "原厂 IPS 固件",
+      "version": "v0.02",
+      "author": "WOB",
+      "description": "从原厂网页版烧录工具提取的 IPS 彩屏固件。刷入后恢复 Rainy75 V2 的原厂彩屏界面。",
+      "target": "rainy75v2-ips",
+      "startAddress": "0x08004000",
+      "file": "firmware/official/ips-v0.02/Rainy75V2_IPS_v0.02_original.bin",
+      "bytes": 502925,
+      "sha256": "32defab7902e57eb972a577fc6cbf3a7e57bc772d59b99f11038370412b77f41",
+      "license": "Public redistribution of this original IPS v0.02 BIN through the RainyMurphy catalog is authorized. Original vendor terms apply.",
+      "sourceUrl": "https://github.com/JimmyRespawn/RainyV2ScreenToolkit/tree/main/firmware/official/ips-v0.02",
+      "hardwareTested": false,
+      "redistributionAllowed": true,
+      "preview": {
+        "width": 320,
+        "height": 172,
+        "type": "simulation",
+        "cover": "firmware/official/ips-v0.02/cover.png"
+      }
+    }
+  ]
 }

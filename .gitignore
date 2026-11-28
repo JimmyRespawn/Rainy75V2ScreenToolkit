@@ -15,4 +15,5 @@ firmware/local/
 # Keep firmware private except for explicitly approved public catalog assets.
 *.[bB][iI][nN]
 *[bB][oO][nN][gG][oO][cC][aA][tT]*
+!/firmware/official/ips-v0.02/Rainy75V2_IPS_v0.02_original.bin
 !/marketplace/code/Rainy75V2_IPS_Code_v05_TEST.bin
