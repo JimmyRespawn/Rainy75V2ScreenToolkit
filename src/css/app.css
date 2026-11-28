@@ -13,6 +13,12 @@
    align-items: flex-start;
       color: #333;
 }
+html[lang="ja"] body {
+   font-family: 'Segoe UI', 'Yu Gothic UI', Meiryo, 'Hiragino Sans', sans-serif;
+}
+html[lang="zh-Hant"] body {
+   font-family: 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+}
   .container {
    width: 100%;
    max-width: 760px;
@@ -984,6 +990,22 @@ body {
   cursor:pointer;
 }
 .about-settings select:focus-visible {outline:2px solid var(--about-accent);outline-offset:2px}
+.about-boot {
+  padding: 13px 14px;
+  border: 1px solid var(--about-line);
+  border-radius: 13px;
+  background: var(--about-field);
+}
+.about-boot p {color:var(--about-muted);font-size:12px;line-height:1.55}
+.about-boot-controls,.about-boot-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.about-boot-controls {margin-top:12px}
+.about-boot-controls .about-settings {display:block}
+.about-boot-controls label {padding:5px 9px}
+.about-boot-actions button {min-height:36px;margin:0;padding:6px 11px;font-size:12px}
+#boot-enter,#boot-exit {border:1px solid var(--about-line);background:var(--about-field);color:var(--about-accent)}
+#boot-exit {background:var(--about-tint)}
+#boot-enter:hover:not(:disabled),#boot-exit:hover:not(:disabled) {border-color:var(--about-accent)}
+#boot-status:not(:empty) {margin-top:10px}
 .about-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

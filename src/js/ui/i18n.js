@@ -2,6 +2,8 @@
   'use strict';
   // Keep transport messages in their original form. Translate only presentation text.
   const dictionary={
+    "设备已经在升级模式了，但浏览器还没授权过它 —— 请返回页面点击“选择设备并继续”":"The device is in BOOT mode. Click Select device and continue to grant browser access.",
+    "请先选择要更新的部件。":"Select a component to update first.",
     "用 USB 数据线连接键盘，再点顶部的「连接设备」。":"Connect the keyboard with a USB data cable, then click Connect device at the top.",
     "当前为 2.4G 连接。请接上 USB 数据线，再点顶部的「切换 USB」。":"You are connected via 2.4 GHz. Plug in a USB data cable, then click Switch to USB at the top.",
     "USB 已连接，正在准备读取壁纸。":"USB connected. Getting ready to read wallpapers.",
@@ -19,7 +21,7 @@
     "按需选择固件":"Choose firmware as needed",
     "网页版默认不附带 BIN":"No BIN files included in the web version by default",
     "固件使用说明":"Using firmware",
-    "连接设备、控制灯光和管理动画可直接使用。更新彩屏或接收器时，请在「固件烧录」选择对应的 BIN。":"You can connect the device, control lighting, and manage animations right away. To update the screen or receiver, select the matching BIN on the Flash firmware tab.",
+    "连接设备、控制灯光和管理动画可直接使用。更新彩屏、接收器或键盘主板时，请在「固件烧录」选择对应的 BIN。":"You can connect the device, control lighting, and manage animations right away. To update the screen, receiver, or keyboard mainboard, select the matching BIN on the Flash firmware tab.",
     "本地文件仅在当前页面处理，刷新后清空选择。":"This page handles local files on your device. Reloading clears your selection.",
     "无线参考：":"Wireless reference: ",
     " 小时":" hours",
@@ -34,11 +36,15 @@
     "第 3 步仍显示之前确认的文件。":"Step 3 still shows the previously confirmed file.",
     "本地文件":"Local file",
     "更新固件":"Update firmware",
-    "给 Rainy75 V2 的键盘彩屏换主题，或更新 2.4G 接收器。":"Change the theme on your Rainy75 V2 screen or update its 2.4 GHz receiver.",
+    "给 Rainy75 V2 的彩屏换主题，或更新各部件的固件。":"Change your Rainy75 V2 screen theme or update a component's firmware.",
     "选择要更新的部件":"Choose what to update",
     "键盘彩屏":"Keyboard screen",
     "换主题或更新屏幕固件":"Change the theme or update the screen",
     "更新插在电脑上的无线接收器":"Update the wireless receiver plugged into your computer",
+    "键盘主板":"Keyboard mainboard",
+    "更新负责按键和连接的主板固件":"Update the firmware that handles keystrokes and connectivity",
+    "选择适用于 Rainy75 V2 键盘主板的 .bin 文件。文件只在本机读取。":"Choose a .bin file for the Rainy75 V2 keyboard mainboard. The file is read locally.",
+    "请选择写入偏移为 0x2000 的键盘主板应用 BIN，支持最大 278 KiB。请向固件提供方核对适用型号。":"Choose a keyboard mainboard application BIN with a write offset of 0x2000 and a maximum size of 278 KiB. Check the supported model with the firmware provider.",
     "选择要安装的内容":"Choose what to install",
     "屏幕主题":"Screen theme",
     "先看预览，再选喜欢的主题":"Preview themes before choosing one",
@@ -140,9 +146,16 @@
     '请先选择目标并加载对应的 BIN。':'Select a target and load its BIN first.','正在检查所选 BIN…':'Checking the selected BIN…',
     '请先选择有效且与当前目标一致的 BIN':'Select a valid BIN matching the current target first','请先完成或取消当前 BOOT 授权':'Complete or cancel the current BOOT authorization first','无效的刷写目标':'Invalid flash target',
     '正在烧录接收器固件…':'Flashing receiver firmware…','连接正交由烧录流程管理，请保持设备连接':'Flashing is managing the connection. Keep the device connected.',
-    '接收器 BIN 太小或为空':'Receiver BIN is empty or too small','接收器 BIN 超出本工具当前支持范围（最大 56 KiB）':'Receiver BIN exceeds this tool’s supported range (56 KiB maximum)',
-    '不是受支持的接收器 RISC-V 应用 BIN，请勿选择屏幕或主控固件':'Not a supported receiver RISC-V application BIN. Do not select screen or keyboard-controller firmware.',
-    '接收器启动入口不在应用镜像范围内':'Receiver entry point is outside the application image','接收器镜像布局与原工具支持的格式不符':'Receiver layout does not match the legacy tool’s supported format',
+    'BIN 太小或为空。':'The BIN is empty or too small.',
+    'BIN 超出本工具当前支持范围（最大 56 KiB）。':'BIN exceeds the supported range (56 KiB maximum).',
+    'BIN 超出本工具当前支持范围（最大 278 KiB）。':'BIN exceeds the supported range (278 KiB maximum).',
+    '此文件缺少受支持的 RISC-V 应用启动入口。':'The file lacks a supported RISC-V application entry point.',
+    '启动入口超出了应用镜像范围。':'The entry point is outside the application image.',
+    'BIN 的 RAM 向量与支持的应用布局不符。':'The BIN RAM vector does not match the supported application layout.',
+    '固件内的 USB 设备编号与所选部件不匹配。':'The USB product ID in the firmware does not match the selected component.',
+    '未找到 Rainy75 V2 键盘主板的 USB 设备编号。':'The Rainy75 V2 keyboard mainboard USB product ID was not found.',
+    '升级模式设备与所选部件不匹配，更新未开始。':'The BOOT device does not match the selected component. The update did not start.',
+    '正在烧录键盘主板固件…':'Flashing keyboard mainboard firmware…',
     '此处显示准备刷入的文件，不代表设备当前已安装的版本。可在本页更换固件。':'This is the file to be flashed, not the version currently installed. Change firmware on this tab.',
     '此开源版不内置固件，请在固件烧录页选择目标和对应 BIN。':'No firmware is bundled. Select a target and its BIN on the Flash firmware tab.',
     '连接、灯光和动画管理无需加载固件。需要升级屏幕或接收器时，在固件烧录页选择目标和对应的原始应用 BIN。文件不会上传，也不会跨页面会话保存。':'Connection, lighting and animations work without firmware. To update the screen or receiver, select a target and its raw application BIN on the Flash firmware tab. Files are not uploaded or retained across page sessions.',
@@ -167,6 +180,16 @@
     '最近更新 · ':'Last updated · ','预计续航 · ':'Estimated runtime · ','设备详情':'Device details','设备名称':'Device name','设备标识':'Device ID','未连接':'Disconnected',
     '无线时请选择接收器并唤醒键盘。请先关闭官网驱动页面，使用顶部统一连接；刷写固件时连接会自动交接。续航为粗略理论估算：10000mAh、1kHz、RGB 关闭，假设整机平均电流 20–50mA（并非实测），满电约 200–500 小时，再按当前电量折算。彩屏亮度、休眠、电池损耗及电量误差尚未校准；开启 RGB 后此估算不适用。':'For wireless use, select the receiver and wake the keyboard. Close the official driver page and use the connection bar above. The connection is handed over automatically for flashing. Runtime is a rough theoretical estimate: 10,000 mAh, 1 kHz, RGB off, assumed average draw of 20–50 mA (not measured), giving about 200–500 hours at full charge, scaled to the current battery level. Screen brightness, sleep, battery wear and reporting errors are not calibrated. This estimate does not apply with RGB on.',
     '显示设置':'Display settings','语言':'Language','项目与兼容性':'Project and compatibility',
+    'BOOT 模式':'BOOT mode','退出 BOOT':'Exit BOOT',
+    '操作彩屏或主板时，请用 USB 数据线连接键盘。进入 BOOT 会暂时中断所选设备的连接，退出会尝试启动已有固件，无需选择固件文件。':'For the screen or mainboard, connect the keyboard by USB. Entering BOOT temporarily disconnects the device. Exiting attempts to start the installed firmware without a firmware file.',
+    '正在进入 BOOT…':'Entering BOOT…','正在退出 BOOT…':'Exiting BOOT…',
+    '已取消设备选择。':'Device selection cancelled.','请选择一个匹配当前模式的设备。':'Select one device in the requested mode.',
+    '已退出 BOOT，可点击顶部「连接设备」。':'Exited BOOT. Click Connect device at the top.',
+    '已进入 BOOT，可在这里退出，或前往「固件烧录」。':'Entered BOOT. You can exit here or open Firmware flashing.',
+    '已发送退出指令，设备仍显示为 BOOT。若此前中断了烧录，可能需要恢复固件。':'Exit command sent. The device still appears in BOOT. If flashing was interrupted, firmware recovery may be needed.',
+    '已发送退出指令，请在顶部重新连接以确认。':'Exit command sent. Reconnect at the top to confirm.',
+    '已发送进入指令。可点击「退出 BOOT」，查看浏览器设备列表中是否有升级模式设备。':'Enter command sent. Click Exit BOOT to look for the device in the browser device list.',
+    'BOOT 操作未完成。':'BOOT operation could not be completed. ',
     '开源网页工具':'Open-source web tool','适用设备':'Supported device','固件分发':'Firmware distribution','与网页解耦，默认不附带 BIN':'Separate from the web app; no BIN included by default','源码许可':'Source license','固件保留各自许可':'Firmware retains its own license','运行方式':'Run with','或 localhost':'or localhost',
     '连接、灯光和动画管理无需加载固件。需要升级屏幕时，自行选择正确的 IPS 应用 BIN。文件不会上传，也不会跨页面会话保存。':'Connection, lighting and animation management work without a firmware file. To update the screen, select the correct IPS application BIN. Files are not uploaded or retained across page sessions.',
     '选择屏幕固件':'Select screen firmware','当前固件':'Current firmware','选择屏幕 BIN':'Choose screen BIN','清除所选固件':'Clear selection','尚未选择外部文件':'No external file selected',
@@ -221,14 +244,30 @@
   };
   const entries=Object.entries(dictionary).sort((a,b)=>b[0].length-a[0].length);
   const pattern=new RegExp(entries.map(([key])=>key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+  const dictionaries={en:dictionary,ja:window.RainyTranslationsJa,'zh-Hant':window.RainyTranslationsZhHant};
+  const documentLanguages={zh:'zh-CN','zh-Hant':'zh-Hant',en:'en',ja:'ja'};
+  const normalizePreference=value=>Object.hasOwn(documentLanguages,value)?value:'auto';
   const originals=new WeakMap(),attributes=new WeakMap();
   let preference='auto',language;
-  try{const saved=localStorage.getItem('rainy-language');if(['auto','zh','en'].includes(saved))preference=saved;}catch{}
-  const resolve=()=>preference==='auto'?((navigator.languages?.[0]||navigator.language||'en').toLowerCase().startsWith('zh')?'zh':'en'):preference;
+  try{preference=normalizePreference(localStorage.getItem('rainy-language'));}catch{}
+  function browserLanguage(){
+    const preferred=navigator.languages?.length?navigator.languages:[navigator.language];
+    for(const tag of preferred){
+      if(!tag)continue;
+      try{
+        const locale=new Intl.Locale(tag);
+        if(locale.language==='zh')return locale.maximize().script==='Hant'?'zh-Hant':'zh';
+        if(locale.language==='en'||locale.language==='ja')return locale.language;
+      }catch{}
+    }
+    return 'en';
+  }
+  const resolve=()=>preference==='auto'?browserLanguage():preference;
   function translate(text){
-    if(language!=='en')return text;
+    const messages=dictionaries[language];
+    if(!messages)return text;
     // One pass: replacements are never translated again, and variable data stays intact.
-    return text.replace(pattern,key=>dictionary[key]);
+    return text.replace(pattern,key=>messages[key]??key);
   }
   function updateText(node){
     if(node.parentElement?.closest('script,style,noscript,[data-no-i18n]'))return;
@@ -252,10 +291,10 @@
     observe();
   });
   function observe(){observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','alt','placeholder']});}
-  function apply(){language=resolve();document.documentElement.lang=language==='zh'?'zh-CN':'en';observer.disconnect();walk(document.documentElement);observe();}
+  function apply(){language=resolve();document.documentElement.lang=documentLanguages[language];observer.disconnect();walk(document.documentElement);observe();}
   function initialize(){
     const select=document.getElementById('language');select.value=preference;
-    select.onchange=()=>{preference=['auto','zh','en'].includes(select.value)?select.value:'auto';try{localStorage.setItem('rainy-language',preference);}catch{}apply();};apply();
+    select.onchange=()=>{preference=normalizePreference(select.value);try{localStorage.setItem('rainy-language',preference);}catch{}apply();};apply();
   }
   window.RainyI18n={translate,getLanguage:()=>language};
   window.addEventListener('languagechange',()=>{if(preference==='auto')apply();});

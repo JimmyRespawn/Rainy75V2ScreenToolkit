@@ -15,11 +15,11 @@ The web app and firmware are separate. **The public source tree contains no bund
 - Four wallpaper slots, with confirmation before deletion and readback to verify the result.
 - Screen BIN size, application address, and vector checks; SHA-256 verification for catalog themes.
 - Automatic connection handover for flashing. Previously authorized BOOT devices are detected automatically; initial authorization may still require a click. After successful flashing, the app attempts to reconnect in normal USB mode.
-- Chinese and English, selected automatically from the browser’s preferred language, with a saved manual override.
+- Simplified Chinese, Traditional Chinese, English, and Japanese. The page follows the browser’s language and saves manual choices.
 - Light, dark, and system appearance modes.
 - A rough theoretical battery-runtime estimate, paused while RGB is enabled. This is not a measured runtime claim.
 
-**Choose the flash target explicitly: IPS screen or 2.4 GHz receiver.** Screen applications start at `0x08004000`; the legacy receiver application uses Flash offset `0x2000`, normal PID `0x3071`, and BOOT PID `0x3070`. Keyboard controller firmware and full Flash backups are not supported. Structural validation does not establish hardware compatibility. Confirm the target hardware and accept the risks before flashing external firmware.
+**Choose the flash target explicitly: IPS screen, 2.4 GHz receiver, or keyboard mainboard.** Select a raw application BIN for the chosen component. The mainboard uses Flash offset `0x2000` and BOOT PID `0x3079`. Confirm the target hardware and model with the firmware provider before flashing.
 
 ## For users
 
@@ -120,7 +120,7 @@ This is a community tool and is not affiliated with or endorsed by WOB. Offline 
 
 ## Receiver flashing
 
-Choose **2.4 GHz receiver** on the Flash firmware tab, select a raw receiver BIN, and confirm that the file is for your receiver. Open **Firmware details** to check its SHA-256. The file stays local. Screen themes remain screen-only; selections for the two targets are independent.
+Choose **2.4 GHz receiver** on the Flash firmware tab, select a raw receiver BIN, and confirm that the file is for your receiver. Open **Firmware details** to check its SHA-256. The file stays local. The page remembers a separate selection for each component.
 
 The receiver transport follows the legacy tool’s boot command, erase, write and verify sequence. The receiver validator checks its RISC-V entry and known RAM vector layout; it does not use the screen’s ARM vector rules. A conservative **56 KiB tool limit** applies; it is not a statement of physical Flash capacity. Different image layouts are rejected. The version is not inferred from a filename and is not fixed to 0x26 or 0x27.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Rainy75 V2 IPS 屏幕和接收器固件烧录、动画管理与设备信息工具。固件独立加载。">
-<meta name="color-scheme" content="light"><title>RainyMurphy v1.03</title>
+<meta name="color-scheme" content="light"><title>RainyMurphy v1.04</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/themes.css"><link rel="stylesheet" href="./css/appearance.css">
 <script defer src="./js/ui/appearance.js"></script>
 <script defer src="./js/firmware/flasher.js"></script>
@@ -14,11 +14,14 @@
 <script defer src="./js/ui/animation-manager.js"></script>
 <script defer src="./js/ui/basic-info.js"></script>
 <script defer src="./js/firmware/bin-validator.js"></script>
-<script defer src="./js/firmware/receiver-validator.js"></script>
+<script defer src="./js/firmware/riscv-validator.js"></script>
 <script defer src="./js/firmware/offline-files.js"></script>
 <script defer src="./js/firmware/source.js"></script>
 <script defer src="./js/ui/flash-steps.js"></script>
 <script defer src="./js/ui/theme-browser.js"></script>
+<script defer src="./js/ui/boot-mode.js"></script>
+<script defer src="./js/ui/locales/ja.js"></script>
+<script defer src="./js/ui/locales/zh-Hant.js"></script>
 <script defer src="./js/ui/i18n.js"></script>
 </head>
 <body><main class="container">
@@ -27,7 +30,7 @@
 <section class="body tool-panel" id="panel-flash" role="tabpanel" aria-labelledby="tab-flash" hidden>
   <header class="flash-intro">
     <h2>更新固件</h2>
-    <p>给 Rainy75 V2 的键盘彩屏换主题，或更新 2.4G 接收器。</p>
+    <p>给 Rainy75 V2 的彩屏换主题，或更新各部件的固件。</p>
   </header>
 
   <section class="flash-guide-card" aria-labelledby="flash-target-title">
@@ -35,6 +38,7 @@
     <fieldset class="flash-choices" id="fw-target" aria-labelledby="flash-target-title">
       <label><input type="radio" name="flash-target" id="fw-target-ips" value="ips" checked><span><strong>键盘彩屏</strong><small>换主题或更新屏幕固件</small></span></label>
       <label><input type="radio" name="flash-target" id="fw-target-rcv" value="rcv"><span><strong>2.4G 接收器</strong><small>更新插在电脑上的无线接收器</small></span></label>
+      <label><input type="radio" name="flash-target" id="fw-target-kbd" value="kbd"><span><strong>键盘主板</strong><small>更新负责按键和连接的主板固件</small></span></label>
     </fieldset>
   </section>
 
@@ -52,7 +56,7 @@
       <input type="file" id="fw-file" accept=".bin,application/octet-stream" aria-labelledby="fw-title" hidden>
       <div class="flash-choice-action"><button type="button" class="primary" id="fw-choose">选择文件</button></div>
       <div class="flash-draft" id="fw-draft" hidden>
-        <p id="fw-candidate" class="flash-draft-name"></p>
+        <p id="fw-candidate" class="flash-draft-name" data-no-i18n></p>
         <label class="fw-confirm"><input type="checkbox" id="fw-confirm" disabled><span>我确认文件适用于所选部件，并了解刷错固件可能导致设备无法使用或损坏。</span></label>
         <div class="flash-choice-action">
           <button type="button" class="primary" id="fw-apply" disabled>使用这个文件</button>
@@ -75,7 +79,7 @@
       <div class="flash-summary-row">
         <div>
           <span class="flash-summary-label" id="flash-source-heading">本次要安装的内容</span>
-          <strong id="flash-source-name"></strong>
+          <strong id="flash-source-name" data-no-i18n></strong>
         </div>
         <button type="button" class="ghost" id="fw-clear" disabled>清除选择</button>
       </div>
@@ -84,7 +88,7 @@
         <dl class="flash-file-details">
           <dt>目标设备</dt><dd id="flash-target-name"></dd>
           <dt>固件来源</dt><dd id="flash-source-type"></dd>
-          <dt>文件名</dt><dd id="flash-source-file"></dd>
+          <dt>文件名</dt><dd id="flash-source-file" data-no-i18n></dd>
           <dt>固件版本</dt><dd id="flash-source-version"></dd>
           <dt>文件大小</dt><dd id="flash-source-size"></dd>
           <dt>写入大小</dt><dd id="flash-source-write-size"></dd>
@@ -215,7 +219,7 @@
     <header class="about-intro">
       <div class="about-icon" aria-hidden="true">☁</div>
       <div class="about-identity">
-        <div class="about-name"><h2>RainyMurphy</h2><span class="about-version">v1.03</span></div>
+        <div class="about-name"><h2>RainyMurphy</h2><span class="about-version">v1.04</span></div>
         <p class="about-subtitle">开源网页工具</p>
         <p class="about-credit">Made by JimmyRespawn</p>
       </div>
@@ -224,7 +228,7 @@
       <section class="about-group" aria-labelledby="about-preferences-title">
         <h3 id="about-preferences-title">显示设置</h3>
         <div class="about-settings">
-          <label><span>语言</span><select id="language"><option value="auto">Auto / 自动</option><option value="zh">简体中文</option><option value="en">English</option></select></label>
+          <label><span>语言</span><select id="language"><option value="auto">自动</option><option value="zh" lang="zh-CN" data-no-i18n>简体中文</option><option value="zh-Hant" lang="zh-Hant" data-no-i18n>繁體中文</option><option value="en" lang="en" data-no-i18n>English</option><option value="ja" lang="ja" data-no-i18n>日本語</option></select></label>
           <label><span>外观</span><select id="appearance"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">暗色</option></select></label>
         </div>
       </section>
@@ -250,8 +254,24 @@
         </dl>
         <div class="about-note">
           <h4>固件使用说明</h4>
-          <p>连接设备、控制灯光和管理动画可直接使用。更新彩屏或接收器时，请在「固件烧录」选择对应的 BIN。</p>
+          <p>连接设备、控制灯光和管理动画可直接使用。更新彩屏、接收器或键盘主板时，请在「固件烧录」选择对应的 BIN。</p>
           <p class="about-note-privacy">本地文件仅在当前页面处理，刷新后清空选择。</p>
+        </div>
+      </section>
+      <section class="about-group" aria-labelledby="about-boot-title" aria-describedby="boot-help">
+        <h3 id="about-boot-title">BOOT 模式</h3>
+        <div class="about-boot">
+          <p id="boot-help">操作彩屏或主板时，请用 USB 数据线连接键盘。进入 BOOT 会暂时中断所选设备的连接，退出会尝试启动已有固件，无需选择固件文件。</p>
+          <div class="about-boot-controls">
+            <div class="about-settings">
+              <label><span>目标设备</span><select id="boot-target"><option value="ips">IPS 彩屏</option><option value="rcv">2.4G 接收器</option><option value="kbd">键盘主板</option></select></label>
+            </div>
+            <div class="about-boot-actions">
+              <button type="button" id="boot-enter">进入 BOOT</button>
+              <button type="button" id="boot-exit">退出 BOOT</button>
+            </div>
+          </div>
+          <p id="boot-status" role="status"></p>
         </div>
       </section>
     </div>

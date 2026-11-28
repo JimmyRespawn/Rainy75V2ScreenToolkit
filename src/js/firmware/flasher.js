@@ -1,5 +1,9 @@
-// Rainy75 V2 IPS and receiver flashing transport. Firmware bytes are supplied separately.
-const FIRMWARE={rcv:{name:'2.4G 接收器',appPid:0x3071,iapPid:0x3070,startAddr:0x2000,version:'尚未选择固件',bootCmd:[0xbe,0xfc,4,0xed]},ips:{name:'IPS 彩屏',appPid:0x3075,iapPid:0x3078,startAddr:0x4000,version:'尚未选择固件',bootCmd:[0xbe,0xfc,5,0,0xed]}};
+// Rainy75 V2 flashing transport. Firmware bytes are supplied separately.
+const FIRMWARE={
+  ips:{name:'IPS 彩屏',appPid:0x3075,iapPid:0x3078,startAddr:0x4000,version:'尚未选择固件',bootCmd:[0xbe,0xfc,5,0,0xed]},
+  rcv:{name:'2.4G 接收器',appPid:0x3071,iapPid:0x3070,startAddr:0x2000,version:'尚未选择固件',bootCmd:[0xbe,0xfc,4,0xed]},
+  kbd:{name:'键盘主板',appPid:0x3075,iapPid:0x3079,startAddr:0x2000,version:'尚未选择固件',bootCmd:[0xbe,0xfc,4,0xed]}
+};
 const VENDOR_ID = 0x36B0;
 const USAGE_PAGE = 0xFF60;
 const CMD_PROM = 0x80, CMD_ERASE = 0x81, CMD_VERIFY = 0x82, CMD_END = 0x83;
@@ -21,7 +25,7 @@ let outLen = 0;          // 探测到的输出报告长度
 
 // ======================= 界面 =======================
 function pick(which) {
-  if (!running && FIRMWARE[which]) target = which;
+  if (!running && Object.hasOwn(FIRMWARE,which)) target = which;
 }
 
 function setProgress(pct) {
@@ -66,13 +70,6 @@ async function requestDevice(productId, withUsagePage) {
   if (!d.opened) await d.open();
   d.addEventListener('inputreport', onReport);
   return d;
-}
-
-function keyByIapPid(pid) {
-  for (const k of ['ips','rcv']) {
-    if (FIRMWARE[k].iapPid === pid) return k;
-  }
-  return null;
 }
 
 async function findByPid(productId) {
@@ -300,17 +297,6 @@ async function connectApp() {
   resetRx();
 }
 
-async function findBootDevice() {
-  const seen = await navigator.hid.getDevices().catch(() => []);
-  for (const key of [target]) {
-    const fw = FIRMWARE[key];
-    const matches = seen.filter(x => x.vendorId === VENDOR_ID && x.productId === fw.iapPid);
-    const d = matches.length === 1 ? matches[0] : null;
-    if (d) return { dev: d, key: key };
-  }
-  return null;
-}
-
 // 重新选一次设备（上一次烧录后设备会重启，浏览器手里那个对象可能已经失效了）
 async function reconnectApp(fw) {
   try { if (dev) await dev.close(); } catch (e) {}
@@ -324,8 +310,7 @@ async function reconnectApp(fw) {
 async function enterIap() {
   const fw = FIRMWARE[target];
   log('让设备进入升级模式…');
-  // 屏幕走 0xbe fe 5 0 ed，键盘/接收器是 0xbe fc 4 ed
-  const boot = Uint8Array.from(fw.bootCmd || [0xbe, 0xfc, 4, 0xed]);
+  const boot = Uint8Array.from(fw.bootCmd);
   try {
     await sendPkt(boot);
   } catch (err) {
@@ -400,33 +385,18 @@ async function enterIap() {
 }
 
 async function start() {
-  if (window.RainyScreenManager?.isConnected() || window.RainyScreenManager?.isBusy()) { alert("请先断开动画管理的连接，再开始烧录。"); return; }
-  if (running) return;
-  
-  if (!target) {
-    try {
-      const allPids = [];
-      for (const k of ['ips','rcv']) {
-        allPids.push(FIRMWARE[k].appPid, FIRMWARE[k].iapPid);
-      }
-      const d = await requestDevice(allPids, false);
-      const key = keyByIapPid(d.productId)
-               || Object.keys(FIRMWARE).find(key=>FIRMWARE[key].appPid===d.productId);
-      if (!key) {
-        try { await d.close(); } catch (e) {}
-        alert('这个设备无法识别，请先点上面的卡片选择要烧哪台');
-        return;
-      }
-      pick(key);
-      dev = d;
-      resetRx();
-      log('已选设备：' + FIRMWARE[key].name + (d.productId === FIRMWARE[key].iapPid ? '（升级模式）' : ''));
-    } catch (e) {
-      if (e && e.name !== 'NotFoundError') log('选择设备失败：' + e.message, 'err');
-      return;
-    }
+  if (window.RainyScreenManager?.isConnected() || window.RainyScreenManager?.isBusy()) {
+    const message='请先断开动画管理的连接，再开始烧录。';
+    alert(window.RainyI18n?.translate(message)??message);
+    return;
   }
+  if (running) return;
   const fw = FIRMWARE[target];
+  if (!fw) {
+    const message='请先选择要更新的部件。';
+    alert(window.RainyI18n?.translate(message)??message);
+    return;
+  }
   running = true;
   cancelled = false;
   rxq = []; rxWait = null; outId = 0; outLen = 0;
@@ -444,9 +414,9 @@ async function start() {
     if(dev&&dev.productId!==fw.appPid&&dev.productId!==fw.iapPid){try{await dev.close();}catch{}dev=null;}
     if (!dev) {
       
-      const boot = await findBootDevice();
-      if (boot && boot.key === target) {
-        dev = boot.dev;
+      const boot = await findByPid(fw.iapPid).catch(() => null);
+      if (boot) {
+        dev = boot;
         if (!dev.opened) await dev.open();
         dev.addEventListener('inputreport', onReport);
         resetRx();
@@ -460,7 +430,10 @@ async function start() {
     const isIap = dev.productId === fw.iapPid;
     if (!isIap) await enterIap();
     else log('已进入升级模式', 'ok');
-    if (!dev) throw new Error('升级模式设备未连接');
+    // The screen and keyboard share the normal PID. Check the BOOT identity before erase.
+    if (!dev?.opened || dev.vendorId!==VENDOR_ID || dev.productId!==fw.iapPid) {
+      throw new Error('升级模式设备与所选部件不匹配，更新未开始。');
+    }
 
     setProgress(1);
     resetRx();                           // 进升级模式时残留的应答不能算作擦除应答

@@ -2,10 +2,28 @@
   'use strict';
   const $=id=>document.getElementById('fw-'+id);
   const templates=Object.fromEntries(Object.entries(FIRMWARE).map(([key,value])=>[key,Object.freeze({...value})]));
-  const selections={ips:null,rcv:null};
-  const sourceModes={ips:"community",rcv:"custom"};
-  const receiver=()=>target==='rcv';
-  const validator=()=>receiver()?window.RainyReceiverBin:window.RainyScreenBin;
+  const selections={ips:null,rcv:null,kbd:null};
+  const sourceModes={ips:'community',rcv:'custom',kbd:'custom'};
+  const files={
+    ips:{
+      name:'Rainy75 V2 · IPS 彩屏',
+      hint:'选择适用于 Rainy75 V2 彩屏的 .bin 文件。文件只在本机读取。',
+      risk:'使用起始地址为 0x08004000 的彩屏应用 BIN。键盘主控固件、接收器固件和整片 Flash 备份均不适用。',
+      validator:window.RainyScreenBin
+    },
+    rcv:{
+      name:'2.4G 接收器',
+      hint:'选择适用于 Rainy75 V2 2.4G 接收器的 .bin 文件。文件只在本机读取。',
+      risk:'使用写入偏移为 0x2000 的接收器应用 BIN。屏幕固件、键盘主控固件和整片 Flash 备份均不适用。',
+      validator:window.RainyReceiverBin
+    },
+    kbd:{
+      name:'Rainy75 V2 · 键盘主板',
+      hint:'选择适用于 Rainy75 V2 键盘主板的 .bin 文件。文件只在本机读取。',
+      risk:'请选择写入偏移为 0x2000 的键盘主板应用 BIN，支持最大 278 KiB。请向固件提供方核对适用型号。',
+      validator:window.RainyKeyboardBin
+    }
+  };
   let active=null,draft=null,loading=false,starting=false,serial=0;
   const busy=()=>loading||starting||running||!!pendingFlash||window.RainyConnection.isOperating();
   function message(text,error=false,reason=''){
@@ -20,26 +38,26 @@
   const flash=id=>document.getElementById('flash-'+id);
 
   function update(){
-    const locked=busy(),isReceiver=receiver();
+    const locked=busy(),allowsThemes=target==='ips',file=files[target];
     $('target').disabled=locked;
     for(const key of Object.keys(templates)){
       $('target-'+key).checked=target===key;
       $('target-'+key).disabled=locked;
     }
 
-    const community=!isReceiver&&sourceModes[target]==='community';
-    $('source-options').hidden=isReceiver;
-    $('community-option').hidden=isReceiver;
+    const community=allowsThemes&&sourceModes[target]==='community';
+    $('source-options').hidden=!allowsThemes;
+    $('community-option').hidden=!allowsThemes;
     $('community-panel').hidden=!community;
     $('custom-panel').hidden=community;
     $('source-community').checked=community;
     $('source-custom').checked=!community;
-    $('source-community').disabled=locked||isReceiver;
-    $('source-custom').disabled=locked||isReceiver;
+    $('source-community').disabled=locked||!allowsThemes;
+    $('source-custom').disabled=locked||!allowsThemes;
     document.getElementById('themes-open').disabled=locked;
 
-    $('title').textContent=isReceiver?'选择适用于 Rainy75 V2 2.4G 接收器的 .bin 文件。文件只在本机读取。':'选择适用于 Rainy75 V2 彩屏的 .bin 文件。文件只在本机读取。';
-    $('risk').textContent=isReceiver?'使用写入偏移为 0x2000 的接收器应用 BIN。屏幕固件、键盘主控固件和整片 Flash 备份均不适用。':'使用起始地址为 0x08004000 的彩屏应用 BIN。键盘主控固件、接收器固件和整片 Flash 备份均不适用。';
+    $('title').textContent=file.hint;
+    $('risk').textContent=file.risk;
     $('choose').disabled=locked;
     $('file').disabled=locked;
     $('draft').hidden=!draft||!!draft.catalog;
@@ -53,7 +71,7 @@
     flash('next').hidden=!!active&&!draft;
     flash('next').textContent=draft?'请先确认第 2 步选中的文件。':'请先完成第 2 步，再开始更新。';
     if(active){
-      flash('target-name').textContent=isReceiver?'2.4G 接收器':'Rainy75 V2 · IPS 彩屏';
+      flash('target-name').textContent=file.name;
       flash('source-type').textContent=active.catalog?.kind||'本地文件';
       flash('source-file').textContent=active.name;
       flash('source-version').textContent=active.catalog?active.catalog.version+'（作者提供）':'未识别，请以提供者说明为准';
@@ -63,7 +81,7 @@
     }
 
     const {mode,fault}=window.RainyConnection.getState();
-    flash('connection-hint').textContent=!navigator.hid?'请用桌面版 Chrome 或 Edge 进行更新。':isReceiver?'把 2.4G 接收器插到电脑的 USB 接口。':mode==='usb'&&!fault?'键盘已通过 USB 连接。':'用 USB 数据线把键盘连到电脑，并切到有线模式。';
+    flash('connection-hint').textContent=!navigator.hid?'请用桌面版 Chrome 或 Edge 进行更新。':target==='rcv'?'把 2.4G 接收器插到电脑的 USB 接口。':mode==='usb'&&!fault?'键盘已通过 USB 连接。':'用 USB 数据线把键盘连到电脑，并切到有线模式。';
   }
 
   function ensureIdle(){if(busy())throw Error('请等待当前设备操作或固件加载完成');}
@@ -79,7 +97,7 @@
       if(!/\.bin$/i.test(file.name))throw Error('请选择原始 .bin，不支持 ZIP、HEX 或固件安装程序');
       if(file.size>0x7C000)throw Error('固件文件大小超出当前工具支持的范围');
       const bytes=new Uint8Array(await file.arrayBuffer());
-      const checked=validator().validate(bytes),fingerprint=await hash(bytes);
+      const checked=files[target].validator.validate(bytes),fingerprint=await hash(bytes);
       if(running||pendingFlash||window.RainyConnection.isOperating())throw Error('设备状态已变化，请稍后重新选择');
       draft={name:file.name,size:bytes.length,bytes:checked.padded,hash:fingerprint,token:++serial};
       $('candidate').textContent=file.name;
@@ -138,13 +156,13 @@
   };
 
   function selectSource(mode){
-    ensureIdle();if(!['community','custom'].includes(mode)||receiver()&&mode==='community')throw Error('当前目标不支持此固件来源');
+    ensureIdle();if(!['community','custom'].includes(mode)||target!=='ips'&&mode==='community')throw Error('当前目标不支持此固件来源');
     clearDraft();sourceModes[target]=mode;message('');sync();
   }
   for(const mode of ['community','custom'])$('source-'+mode).onchange=()=>{if($('source-'+mode).checked){try{selectSource(mode);}catch(error){message(error.message,true);update();}}};
   function selectTarget(key){
     ensureIdle();if(pendingFlash)throw Error('请先完成或取消当前 BOOT 授权');
-    if(!templates[key])throw Error('无效的刷写目标');
+    if(!Object.hasOwn(templates,key))throw Error('无效的刷写目标');
     if(target===key)return;
     selections[target]=active;clearDraft();pick(key);active=selections[key];
     flash('source-details').open=false;window.RainyFlashSteps?.reset(!!active);message('');sync();

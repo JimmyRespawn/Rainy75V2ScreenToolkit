@@ -290,6 +290,8 @@ html[data-theme=dark] #panel-flash {
   min-width: 0;
 }
 
+#fw-target {grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));}
+
 .flash-choices label {
   display: flex;
   align-items: flex-start;
@@ -383,7 +385,7 @@ html[data-theme=dark] #catalog-confirmation .flash-disclosure {--flash-muted: va
 
 @media (max-width: 510px) {
   #panel-flash {padding: 16px;}
-  .flash-choices {grid-template-columns: minmax(0, 1fr);}
+  .flash-choices, #fw-target {grid-template-columns: minmax(0, 1fr);}
   .flash-guide-card {padding: 13px;}
   .flash-intro h2 {font-size: 21px;}
 }
