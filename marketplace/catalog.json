@@ -14,7 +14,7 @@
       "sha256": "ab03ae18b06942d1739b4e5565acdd6050088e18821d520b2621b7c93fb53b2c",
       "license": "Public distribution through this catalog is authorized. The original firmware retains its original terms.",
       "sourceUrl": "https://github.com/JimmyRespawn/RainyV2ScreenToolkit/tree/main/marketplace/code",
-      "hardwareTested": false,
+      "hardwareTested": true,
       "redistributionAllowed": true,
       "preview": {
         "width": 320,

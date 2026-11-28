@@ -59,10 +59,13 @@
       const tested=document.createElement('p');tested.className='theme-tested';tested.textContent=entry.hardwareTested?'作者标注：已实机测试':'作者标注：未实机测试';
       const actions=document.createElement('div');actions.className='theme-actions';
       const select=document.createElement('button');select.type='button';select.className='theme-select';select.textContent='选择主题';select.onclick=()=>choose(entry);
-      const download=document.createElement('a');download.href=asset(entry.file);download.download=entry.file.split('/').at(-1);download.textContent='下载 BIN';
       const record={image,select,cover:asset(entry.preview.cover),playing:false,play:null};
       if(entry.preview.animation){const play=document.createElement('button');play.type='button';play.textContent='播放预览';play.setAttribute('aria-pressed','false');play.onclick=()=>{record.playing=!record.playing;image.src=record.playing?asset(entry.preview.animation):record.cover;play.textContent=record.playing?'暂停预览':'播放预览';play.setAttribute('aria-pressed',String(record.playing));};record.play=play;actions.append(play);}
-      actions.append(select);if(!window.RainyOffline)actions.append(download);body.append(tag,title,meta,description,tested,actions);article.append(frame,body);$('list').append(article);cards.push(record);
+      actions.append(select);
+      if(!window.RainyOffline&&!entry.file.startsWith('marketplace/')){
+        const download=document.createElement('a');download.href=asset(entry.file);download.download=entry.file.split('/').at(-1);download.textContent='下载 BIN';actions.append(download);
+      }
+      body.append(tag,title,meta,description,tested,actions);article.append(frame,body);$('list').append(article);cards.push(record);
     }
     updateActions();
   }
