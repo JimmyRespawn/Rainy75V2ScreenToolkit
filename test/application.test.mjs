@@ -26,6 +26,51 @@ test('shared USB connection, serialized tools, flashing handoff and receiver swi
   usb.silent=true;const refresh=ctx.RainyBasicInfo.refresh();await new Promise(resolve=>setTimeout(resolve,0));hidEvents.get('disconnect')({device:usb});await refresh;assert.equal(ctx.RainyConnection.getDevice(),null);assert.equal(ctx.RainyConnection.isBusy(),false);
 });
 
+test('the shortcut manual opens from either tab without a device connection',async()=>{
+  const {ctx,get}=await createHarness();
+  const manual=get('keyboard-manual'),button=get('info-manual');
+  manual.hidden=true;
+  button.onclick();
+  assert.equal(manual.hidden,false);
+  assert.equal(button.getAttribute('aria-expanded'),'true');
+  button.onclick();
+  assert.equal(manual.hidden,true);
+  assert.equal(button.getAttribute('aria-expanded'),'false');
+
+  ctx.RainyTabs.select('tab-about');
+  get('about-manual').onclick();
+  assert.equal(get('panel-info').hidden,false);
+  assert.equal(manual.hidden,false);
+
+  const rows=get('keyboard-manual-rows'),search=get('keyboard-manual-search');
+  const makeRow=(...values)=>{
+    const row=ctx.document.createElement('tr');
+    for(const [index,value] of values.entries()){
+      const cell=ctx.document.createElement(index===0?'th':'td');
+      cell.textContent=value;
+      row.append(cell);
+    }
+    return row;
+  };
+  const screen=makeRow('FN + F1','降低屏幕亮度','—');
+  const backlight=makeRow('FN + F5','计算器','降低键盘背光亮度','—');
+  const polling=makeRow('FN + H','回报率','白色 1000 Hz');
+  rows.append(screen,backlight,polling);
+  const filter=value=>{
+    search.value=value;
+    search.handlers.get('input')[0]();
+  };
+  filter('背光');
+  assert.deepEqual([screen.hidden,backlight.hidden,polling.hidden],[true,false,true]);
+  filter('１０００ hz');
+  assert.deepEqual([screen.hidden,backlight.hidden,polling.hidden],[true,true,false]);
+  filter('没有这个功能');
+  assert.equal(get('keyboard-manual-empty').hidden,false);
+  filter('');
+  assert(rows.children.every(row=>!row.hidden));
+  assert.equal(get('keyboard-manual-empty').hidden,true);
+});
+
 test('image checks reject wrong target addresses and over-sized data',async()=>{
   const {ctx}=await createHarness(),validate=ctx.RainyScreenBin.validate;
   assert.throws(()=>validate(new Uint8Array(10)));assert.throws(()=>validate(new Uint8Array(0x7C001)));

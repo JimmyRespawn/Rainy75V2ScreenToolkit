@@ -1,6 +1,34 @@
 (function(){
 'use strict';
 const panel=document.getElementById('panel-info');
+const manual=document.getElementById('keyboard-manual');
+const manualButton=document.getElementById('info-manual');
+const manualSearch=document.getElementById('keyboard-manual-search');
+const manualRows=document.getElementById('keyboard-manual-rows');
+const manualEmpty=document.getElementById('keyboard-manual-empty');
+function filterManual(){
+ const terms=manualSearch.value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ let hasMatches=false;
+ for(const row of manualRows.children){
+   const text=Array.from(row.children).slice(1).map(cell=>cell.textContent).join(' ').normalize('NFKC').toLowerCase();
+   row.hidden=!terms.every(term=>text.includes(term));
+   if(!row.hidden)hasMatches=true;
+ }
+ manualEmpty.hidden=hasMatches;
+}
+manualSearch.addEventListener('input',filterManual);
+window.addEventListener('rainy:tab-change',event=>{if(event.detail.panelId==='panel-info'&&!manual.hidden)filterManual();});
+function showManual(open){
+ manual.hidden=!open;
+ manualButton.setAttribute('aria-expanded',String(open));
+ if(open)filterManual();
+}
+manualButton.onclick=()=>showManual(manual.hidden);
+document.getElementById('about-manual').onclick=()=>{
+ window.RainyTabs.select('tab-info');
+ showManual(true);
+ manualButton.focus();
+};
 const $=id=>document.getElementById('info-'+id);let device=null,busy=false,pending=null,transportFault=false,lightConfig=null,lastBattery=null,profileEpoch=0;
 function message(text,error=false){
  $('status').textContent=text;
@@ -42,7 +70,7 @@ async function exchange(packet,reply=true,cleanup=false){
    timer=setTimeout(()=>reject(Error('读取超时（命令 0x'+packet[1].toString(16)+'）；请关闭官网驱动页面，唤醒键盘后重试')),3000);
    log('TX '+hex(packet));request.sent=true;
    Promise.resolve().then(()=>current.sendReport(0,report)).then(()=>{sendDone=true;if(!reply)resolve();else if(response)resolve(response);},reject);
- });}catch(e){transportFault=true;throw e;}finally{clearTimeout(timer);pending=null;}
+ });}catch(e){if(device===current)transportFault=true;throw e;}finally{clearTimeout(timer);pending=null;}
 }
 const pause=ms=>new Promise(r=>setTimeout(r,ms));let lastReadEnd=0;
 const sum16=a=>Array.from(a).reduce((s,v)=>(s+v)&65535,0);

@@ -168,8 +168,60 @@
       <h2>Rainy75 V2</h2>
       <div class="info-online"><span class="info-dot" aria-hidden="true"></span><span id="info-mode">未连接设备</span></div>
     </div>
-    <button type="button" id="info-refresh" disabled>刷新信息</button>
+    <div class="info-heading-actions">
+      <button type="button" id="info-manual" aria-expanded="false" aria-controls="keyboard-manual">快捷键说明书</button>
+      <button type="button" id="info-refresh" disabled>刷新信息</button>
+    </div>
   </header>
+  <div class="keyboard-manual" id="keyboard-manual" hidden>
+    <input type="search" id="keyboard-manual-search" aria-label="搜索功能或说明" placeholder="搜索功能或说明" autocomplete="off">
+    <p id="keyboard-manual-empty" role="status" hidden>没有匹配的快捷键</p>
+    <div class="keyboard-manual-table" role="region" aria-labelledby="info-manual" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">组合按键</th><th scope="col">Windows 功能</th><th scope="col">macOS 功能</th><th scope="col">说明</th></tr>
+        </thead>
+        <tbody id="keyboard-manual-rows">
+          <tr><th scope="row"><kbd>FN + F1</kbd></th><td colspan="2">降低屏幕亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F2</kbd></th><td colspan="2">提高屏幕亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F3</kbd></th><td>主页</td><td>调度中心</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F4</kbd></th><td>邮件</td><td>启动台</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F5</kbd></th><td>计算器</td><td>降低键盘背光亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F6</kbd></th><td>播放器</td><td>提高键盘背光亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F7</kbd></th><td colspan="2">上一曲</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F8</kbd></th><td colspan="2">播放／暂停</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F9</kbd></th><td colspan="2">下一曲</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F10</kbd></th><td colspan="2">静音</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F11</kbd></th><td colspan="2">降低音量</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + F12</kbd></th><td colspan="2">提高音量</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + ↑</kbd></th><td colspan="2">提高键盘背光亮度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
+          <tr><th scope="row"><kbd>FN + ↓</kbd></th><td colspan="2">降低键盘背光亮度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
+          <tr><th scope="row"><kbd>FN + ←</kbd></th><td colspan="2">降低背光速度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
+          <tr><th scope="row"><kbd>FN + →</kbd></th><td colspan="2">提高背光速度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
+          <tr><th scope="row"><kbd>FN + |</kbd></th><td colspan="2">切换背光灯效</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + Enter</kbd></th><td colspan="2">切换背光颜色</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + Win-L</kbd></th><td>锁定 Windows 键</td><td>不支持锁定 Windows 键</td><td>锁定时 Windows 键亮白灯，解锁后恢复整体背光。</td></tr>
+          <tr><th scope="row"><kbd>FN + Esc</kbd></th><td colspan="2">复位</td><td>长按 3 秒，键盘背光闪白三次。</td></tr>
+          <tr><th scope="row"><kbd>FN + Delete</kbd></th><td colspan="2">开关键盘背光</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + 1</kbd></th><td colspan="2">蓝牙 1</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + 2</kbd></th><td colspan="2">蓝牙 2</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + 3</kbd></th><td colspan="2">蓝牙 3</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + 4</kbd></th><td colspan="2">2.4G 模式</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + 5</kbd></th><td colspan="2">USB 模式</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + −</kbd></th><td colspan="2">开关 TFT 屏幕／点阵屏</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + +</kbd></th><td colspan="2">切换 TFT 画面／点阵屏灯效</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + }</kbd></th><td colspan="2">提高 TFT 屏幕／点阵屏亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + {</kbd></th><td colspan="2">降低 TFT 屏幕／点阵屏亮度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + PgUp</kbd></th><td colspan="2">提高点阵屏灯效速度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + PgDn</kbd></th><td colspan="2">降低点阵屏灯效速度</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + &gt;</kbd></th><td colspan="2">切换点阵屏颜色</td><td>依次切换红、青、蓝、紫、绿、白和彩色。</td></tr>
+          <tr><th scope="row"><kbd>FN + A / S</kbd></th><td>A 切换到 Windows 模式（默认），A 键闪红三次。</td><td>S 切换到 macOS 模式，S 键闪红三次。</td><td>—</td></tr>
+          <tr><th scope="row"><kbd>FN + Backspace</kbd></th><td colspan="2">显示充电状态</td><td>充电时数字键 1–0 显示绿色波浪，充满后绿灯常亮。</td></tr>
+          <tr><th scope="row"><kbd>FN + H</kbd></th><td colspan="2">回报率（默认 8000 Hz）</td><td>H 键闪三次提示当前档位。白色 1000 Hz，黄色 2000 Hz，橙色 4000 Hz，红色 8000 Hz。仅 USB 和 2.4G 可调，蓝牙固定蓝灯。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
   <dl class="info-metrics">
     <div class="info-metric">
@@ -258,6 +310,7 @@
           <p class="about-note-privacy">本地文件仅在当前页面处理，刷新后清空选择。</p>
         </div>
       </section>
+      <button type="button" id="about-manual" class="about-manual-button" aria-controls="keyboard-manual">快捷键说明书</button>
       <section class="about-group" aria-labelledby="about-boot-title" aria-describedby="boot-help">
         <h3 id="about-boot-title">BOOT 模式</h3>
         <div class="about-boot">

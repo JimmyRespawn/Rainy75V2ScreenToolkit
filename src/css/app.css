@@ -663,7 +663,10 @@ body {
 
 #panel-info[data-connected=true] .info-dot {background: var(--info-good);}
 
-#info-refresh {
+.info-heading-actions {display: flex; flex-wrap: wrap; gap: 8px;}
+
+:is(#info-manual, #info-refresh) {
+  margin: 0;
   padding: 9px 13px;
   border: 1px solid var(--info-control);
   border-radius: 9px;
@@ -673,7 +676,7 @@ body {
   font-weight: 600;
 }
 
-#info-refresh:hover:not(:disabled) {background: var(--info-field);}
+:is(#info-manual, #info-refresh):hover:not(:disabled) {background: var(--info-field);}
 #info-refresh:disabled {color: var(--info-muted); opacity: .68;}
 
 #panel-info :is(button, summary):focus-visible {
@@ -816,6 +819,48 @@ body {
   border-radius: 15px;
   background: var(--info-surface);
 }
+
+.keyboard-manual {
+  min-width: 0;
+  margin-bottom: 15px;
+}
+#keyboard-manual-search {
+  box-sizing: border-box;
+  width: min(100%, 22rem);
+  padding: 9px 12px;
+  border: 1px solid var(--info-line);
+  border-radius: 8px;
+  background: var(--info-surface);
+  color: var(--info-ink);
+  font: inherit;
+}
+#keyboard-manual-search::placeholder {color: var(--info-muted);}
+#keyboard-manual-search:focus-visible {outline: 2px solid var(--info-accent); outline-offset: 2px;}
+#keyboard-manual-empty {margin: 10px 0 0; color: var(--info-muted); font-size: 13px;}
+.about-manual-button {
+  width: fit-content;
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--about-line);
+  border-radius: 8px;
+  background: var(--about-tint);
+  color: var(--about-accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.keyboard-manual-table {
+  overflow: auto;
+  max-height: 65vh;
+  margin-top: 12px;
+  border: 1px solid var(--info-line);
+  border-radius: 8px;
+}
+.keyboard-manual table {width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 13px;}
+.keyboard-manual :is(th, td) {padding: 9px 10px; text-align: start; border-bottom: 1px solid var(--info-line);}
+.keyboard-manual tbody tr:last-child > * {border-bottom: 0;}
+.keyboard-manual thead {background: var(--info-field);}
+.keyboard-manual kbd {white-space: nowrap; font-size: inherit;}
 
 .info-visual {
   display: grid;
