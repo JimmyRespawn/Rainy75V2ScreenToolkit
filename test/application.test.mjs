@@ -44,7 +44,7 @@ test('shared USB connection, serialized tools, flashing handoff and receiver swi
   usb.silent=true;const refresh=ctx.RainyBasicInfo.refresh();await new Promise(resolve=>setTimeout(resolve,0));hidEvents.get('disconnect')({device:usb});await refresh;assert.equal(ctx.RainyConnection.getDevice(),null);assert.equal(ctx.RainyConnection.isBusy(),false);
 });
 
-test('the shortcut manual opens from either tab without a device connection',async()=>{
+test('the device info shortcut manual opens and filters without a device connection',async()=>{
   const {ctx,get}=await createHarness();
   const manual=get('keyboard-manual'),button=get('info-manual');
   manual.hidden=true;
@@ -55,10 +55,7 @@ test('the shortcut manual opens from either tab without a device connection',asy
   assert.equal(manual.hidden,true);
   assert.equal(button.getAttribute('aria-expanded'),'false');
 
-  ctx.RainyTabs.select('tab-about');
-  get('about-manual').onclick();
-  assert.equal(get('panel-info').hidden,false);
-  assert.equal(manual.hidden,false);
+  button.onclick();
 
   const rows=get('keyboard-manual-rows'),search=get('keyboard-manual-search');
   const makeRow=(...values)=>{

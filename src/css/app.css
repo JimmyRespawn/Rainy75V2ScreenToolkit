@@ -523,18 +523,6 @@ html[lang="zh-Hant"] body {
 #keyboard-manual-search::placeholder {color: var(--info-muted);}
 #keyboard-manual-search:focus-visible {outline: 2px solid var(--info-accent); outline-offset: 2px;}
 #keyboard-manual-empty {margin: 10px 0 0; color: var(--info-muted); font-size: 13px;}
-.about-manual-button {
-  width: fit-content;
-  margin: 0;
-  padding: 7px 11px;
-  border: 1px solid var(--about-line);
-  border-radius: 8px;
-  background: var(--about-tint);
-  color: var(--about-accent);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-}
 .keyboard-manual-table {
   overflow: auto;
   max-height: 65vh;

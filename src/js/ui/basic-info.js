@@ -24,11 +24,6 @@ function showManual(open){
  if(open)filterManual();
 }
 manualButton.onclick=()=>showManual(manual.hidden);
-document.getElementById('about-manual').onclick=()=>{
- window.RainyTabs.select('tab-info');
- showManual(true);
- manualButton.focus();
-};
 const $=id=>document.getElementById('info-'+id);let device=null,busy=false,pending=null,transportFault=false,lightConfig=null,lastBattery=null,profileEpoch=0;
 function message(text,error=false){
  $('status').textContent=text;
