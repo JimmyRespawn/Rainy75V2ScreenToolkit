@@ -1,35 +1,3 @@
-.appearance-control{display:flex;align-items:center;gap:7px;margin-left:auto;color:#c8d7ef;font-size:11px;white-space:nowrap;position:relative;z-index:1}
-.appearance-control select{font:inherit;color:#e3edff;background:#263b60;border:1px solid #567096;border-radius:8px;padding:6px 8px;cursor:pointer;max-width:110px}
-.appearance-control select:focus-visible{outline:2px solid #99bdff;outline-offset:3px}
-.language-control{margin-left:auto;position:relative;z-index:1}
-.language-control select{font:11px 'Segoe UI',sans-serif;color:#d6e4fa;background:#263b60;border:1px solid #567096;border-radius:8px;padding:5px 7px;cursor:pointer;max-width:125px}
-.language-control select:focus-visible{outline:2px solid #99bdff;outline-offset:3px}
-html[lang=en] .rainy-hero-footer{flex-wrap:wrap;gap:10px}
-html[lang=en] #tool-tabs button{font-size:12px;overflow-wrap:anywhere}
-html[lang=en] .connection-actions{flex-wrap:wrap}
-@media(max-width:520px){html[lang=en] .rainy-brand-row{flex-wrap:wrap}.rainy-hero-footer{flex-wrap:wrap;gap:8px}}
-@media(max-width:520px){.appearance-control{gap:4px}.appearance-control>span{display:none}.appearance-control select{padding:5px;max-width:100px}}
-
-/* Compact header: one identity block and one settings group. */
-.rainy-hero{padding:19px 24px 15px}
-.rainy-brand-row{display:flex;justify-content:space-between;align-items:center;gap:18px}
-.rainy-identity{display:flex;align-items:center;gap:12px;min-width:0}
-.rainy-brand-copy{min-width:0}
-.rainy-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.rainy-hero h1{font-size:26px;letter-spacing:-.8px}
-.rainy-title-row .rainy-version{margin:0;padding:3px 7px;font-size:10px;border-radius:6px;line-height:1.4}
-.rainy-controls{display:flex;gap:7px;align-items:center;flex-shrink:0;padding:5px;border:1px solid #b6d0ff20;border-radius:11px;background:#101d322e}
-.rainy-controls :is(.language-control,.appearance-control){margin:0;display:block}
-.rainy-controls .appearance-control>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.rainy-controls select{height:30px;min-width:92px;max-width:120px;padding:4px 8px;border:1px solid #9cb8e329;border-radius:7px;background:#293e60;color:#e2ebfc;font-size:11px}
-.rainy-controls select:hover{background:#324b72;border-color:#a6c3ef60}
-.rainy-hero-footer,html[lang=en] .rainy-hero-footer{margin-top:12px;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}
-.rainy-description{font-size:11px;letter-spacing:0;line-height:1.6}
-.rainy-browser{flex-shrink:0;font-size:10px;opacity:.8}
-@media(max-width:640px){.rainy-brand-row,html[lang=en] .rainy-brand-row{flex-wrap:wrap;gap:12px}.rainy-controls{margin-left:56px}.rainy-hero-footer,html[lang=en] .rainy-hero-footer{margin-top:10px;flex-wrap:wrap;gap:6px}.rainy-hero{padding:17px 20px 14px}.rainy-controls select{min-width:100px}.rainy-hero h1{font-size:25px}}
-@media(max-width:360px){.rainy-controls{margin-left:0}.rainy-eyebrow{letter-spacing:1px}.rainy-title-row{gap:6px}.rainy-title-row .rainy-version{font-size:9px}.rainy-identity{gap:9px}.rainy-hero h1{font-size:23px}}
-
-
 #usb-switch-dialog{margin:auto;width:calc(100% - 40px);max-width:440px;padding:24px;border:1px solid #8994a844;border-radius:16px;background:#fff;color:#37435a}
 #usb-switch-dialog::backdrop{background:#080e1b88}
 #usb-switch-dialog p{font-size:13px;line-height:1.8;margin:14px 0 20px}
@@ -38,21 +6,21 @@ html[lang=en] .connection-actions{flex-wrap:wrap}
 /* Dark mode uses neutral surfaces with one accent and separate status colors. */
 html[data-theme=dark] {
   color-scheme: dark;
-  --dark-page: #111216;
-  --dark-panel: #17191e;
-  --dark-surface: #1e2026;
-  --dark-field: #252830;
-  --dark-hover: #2d313b;
+  --dark-page: #4b4d5c;
+  --dark-panel: #252631;
+  --dark-surface: #30313e;
+  --dark-field: #373846;
+  --dark-hover: #414252;
   --dark-inset: #15171c;
-  --dark-line: #353941;
-  --dark-control-line: #454b57;
+  --dark-line: #474856;
+  --dark-control-line: #585969;
   --dark-text: #e7e9ef;
   --dark-muted: #aeb4c1;
-  --dark-accent: #b4c0ff;
-  --dark-accent-bg: #2c3450;
-  --dark-action: #bcc6ff;
-  --dark-action-hover: #d2d9ff;
-  --dark-action-ink: #1a2241;
+  --dark-accent: #c7c1ff;
+  --dark-accent-bg: #423f59;
+  --dark-action: #c7c0ff;
+  --dark-action-hover: #d9d4ff;
+  --dark-action-ink: #252139;
   --dark-good: #9ad9bf;
   --dark-good-bg: #23362f;
   --dark-warn: #efca8f;
@@ -63,32 +31,10 @@ html[data-theme=dark] {
   --dark-error-line: #69444e;
 }
 
-html[data-theme=dark] body {
-  background: radial-gradient(ellipse at 50% 0%, #1e212a, var(--dark-page) 650px);
-  color: var(--dark-text);
-}
-
-html[data-theme=dark] .container {
-  background: var(--dark-panel);
-  border-color: var(--dark-line);
-  box-shadow: 0 20px 65px #0006;
-}
-
-html[data-theme=dark] :is(#panel-about, #panel-flash, #tool-tabs) {
-  background: var(--dark-panel);
-  color: var(--dark-text);
-  border-color: var(--dark-line);
-}
-
-html[data-theme=dark] :is(.rainy-connection, .about-card,
-  .theme-card, .theme-confirmation, .theme-local-help, .theme-browser-header) {
+html[data-theme=dark] :is(.theme-card, .theme-confirmation, .theme-local-help, .theme-browser-header) {
   background: var(--dark-surface);
   color: var(--dark-text);
   border-color: var(--dark-line);
-}
-
-html[data-theme=dark] .about-card {
-  box-shadow: 0 6px 18px #0002;
 }
 
 html[data-theme=dark] :is(.bar, #log, #catalog-error) {
@@ -108,11 +54,11 @@ html[data-theme=dark] :is(#catalog-dialog, #usb-switch-dialog)::backdrop {
   background: #090a0ed0;
 }
 
-html[data-theme=dark] :is(.connection-title, .theme-local-help h3, .catalog-entry h4) {
+html[data-theme=dark] :is(.theme-local-help h3, .catalog-entry h4) {
   color: var(--dark-text);
 }
 
-html[data-theme=dark] :is(.connection-note, .flash-log,
+html[data-theme=dark] :is(.flash-log,
   .theme-tag, .theme-meta, .theme-description, .theme-tested, .theme-browser-header p,
   #catalog-status, .theme-local-help, .theme-confirmation label, .theme-confirmation code,
   .catalog-entry p, .catalog-entry code, .tip) {
@@ -132,41 +78,24 @@ html[data-theme=dark] #catalog-error-details {
   color: var(--dark-error);
 }
 
-html[data-theme=dark] #tool-tabs button {
-  color: var(--dark-muted);
-}
-
-html[data-theme=dark] #tool-tabs button:hover {
-  background: var(--dark-field);
-  color: var(--dark-text);
-}
-
-html[data-theme=dark] #tool-tabs button[aria-selected=true] {
-  background: var(--dark-accent-bg);
-  color: var(--dark-accent);
-  border-bottom-color: var(--dark-accent);
-}
-
-html[data-theme=dark] :is(.connection-actions button, #usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a) {
+html[data-theme=dark] :is(#usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a) {
   background: var(--dark-field);
   color: var(--dark-text);
   border-color: var(--dark-control-line);
 }
 
-html[data-theme=dark] :is(.connection-actions button, #usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a):hover:not(:disabled) {
+html[data-theme=dark] :is(#usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a):hover:not(:disabled) {
   background: var(--dark-hover);
   filter: none;
 }
 
-html[data-theme=dark] :is(.connection-actions #connection-connect,
-  #catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary) {
+html[data-theme=dark] :is(#catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary) {
   background: var(--dark-action);
   color: var(--dark-action-ink);
   border-color: var(--dark-action);
 }
 
-html[data-theme=dark] :is(.connection-actions #connection-connect,
-  #catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary):hover:not(:disabled) {
+html[data-theme=dark] :is(#catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary):hover:not(:disabled) {
   background: var(--dark-action-hover);
 }
 
@@ -179,16 +108,6 @@ html[data-theme=dark] .theme-confirmation input {
 }
 
 html[data-theme=dark] #barFill { background: var(--dark-accent); }
-html[data-theme=dark] .connection-dot { background: var(--dark-muted); }
-html[data-theme=dark] .rainy-connection[data-connected=true] .connection-dot {
-  background: var(--dark-good);
-  box-shadow: 0 0 0 4px var(--dark-good-bg);
-}
-html[data-theme=dark] .rainy-connection[data-error=true] .connection-dot {
-  background: var(--dark-warn);
-  box-shadow: 0 0 0 4px var(--dark-warn-bg);
-}
-
 html[data-theme=dark] .about-card {
   --about-ink: var(--dark-text);
   --about-muted: var(--dark-muted);

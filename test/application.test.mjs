@@ -1,6 +1,24 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import { createHarness,FakeDevice,syntheticBin,until } from './helpers/harness.mjs';
 
+test('navigation follows the visible menu orientation and keeps the active panel on resize',async()=>{
+  const {ctx,get}=await createHarness();
+  const menu=get('tool-tabs');
+  function press(tab,key){
+    for(const handle of get(tab).handlers.get('keydown'))handle({key,preventDefault(){}});
+  }
+  assert.equal(menu.getAttribute('aria-orientation'),'vertical');
+  press('tab-info','ArrowDown');
+  assert.equal(get('panel-flash').hidden,false);
+  ctx.matchMedia().resize(true);
+  assert.equal(menu.getAttribute('aria-orientation'),'horizontal');
+  assert.equal(get('tab-flash').tabIndex,0);
+  press('tab-flash','ArrowRight');
+  assert.equal(get('rainy-manager').hidden,false);
+  press('tab-animation','Home');
+  assert.equal(get('panel-info').hidden,false);
+});
+
 test('firmware is absent until explicit selection; invalid files preserve the active image',async()=>{
   const {ctx,get,selectBin}=await createHarness();
   assert.equal(ctx.RainyFirmwareSource.hasFirmware(),false);assert.equal(get('btnStart').disabled,true);

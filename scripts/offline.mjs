@@ -14,7 +14,12 @@ const dataURL=async(file,mime)=>'data:'+mime+';base64,'+(await fs.readFile(file)
 for(const file of catalogs.assets.filter(file=>!file.endsWith('.bin')))assets[file]=await dataURL(path.join(root,file),file.endsWith('.gif')?'image/gif':'image/png');
 let html=await fs.readFile(path.join(source,'index.html'),'utf8');
 for(const match of [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)])html=html.replace(match[0],'<style>\n'+(await fs.readFile(path.join(source,match[1]),'utf8')).replace(/<\/style/gi,'<\\/style')+'\n</style>');
-for(const file of ['icon.svg','keyboard.svg'])html=html.replaceAll('./assets/'+file,await dataURL(path.join(source,'assets',file),'image/svg+xml'));
+const imageTypes={'.svg':'image/svg+xml','.png':'image/png'};
+for(const [,relative] of html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)){
+  const mime=imageTypes[path.extname(relative)];
+  if(!mime)throw Error('Unsupported offline asset: '+relative);
+  html=html.replaceAll(relative,await dataURL(path.join(source,relative),mime));
+}
 const bootstrap={local,catalogs:{'firmware/official':catalogs.official,marketplace:catalogs.marketplace},assets};
 const json=JSON.stringify(bootstrap).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
 const scripts=['window.RainyOffline='+json+';'];

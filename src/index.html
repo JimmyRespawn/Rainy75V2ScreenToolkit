@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Rainy75 V2 IPS 屏幕和接收器固件烧录、动画管理与设备信息工具。固件独立加载。">
-<meta name="color-scheme" content="light"><title>RainyMurphy v1.04</title>
+<meta name="color-scheme" content="light dark"><title>RainyMurphy v1.05</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/themes.css"><link rel="stylesheet" href="./css/appearance.css">
+<link rel="stylesheet" href="./css/workspace.css">
 <script defer src="./js/ui/appearance.js"></script>
 <script defer src="./js/firmware/flasher.js"></script>
 <script defer src="./js/device/screen-client.js"></script>
@@ -24,9 +25,33 @@
 <script defer src="./js/ui/locales/zh-Hant.js"></script>
 <script defer src="./js/ui/i18n.js"></script>
 </head>
-<body><main class="container">
+<body>
+<div class="container">
+  <div class="sidebar">
+    <div class="sidebar-inner">
+      <div class="sidebar-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <nav id="tool-tabs" role="tablist" aria-label="工具功能" aria-orientation="vertical">
+        <button type="button" id="tab-info" role="tab" aria-controls="panel-info" aria-selected="true" tabindex="0">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>基础信息</span>
+        </button>
+        <button type="button" id="tab-flash" role="tab" aria-controls="panel-flash" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3m-8-6-3 4h4l-3 4"/></svg>
+          <span>固件烧录</span>
+        </button>
+        <button type="button" id="tab-animation" role="tab" aria-controls="rainy-manager" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="m10 9 5 2.5-5 2.5zM8 21h8"/></svg>
+          <span>屏幕动画管理</span>
+        </button>
+        <button type="button" id="tab-about" role="tab" aria-controls="panel-about" aria-selected="false" tabindex="-1">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></svg>
+          <span>关于</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+  <main class="workspace">
 <div class="rainy-connection" id="connection-bar" data-connected="false"><span class="connection-dot" aria-hidden="true"></span><div class="connection-copy"><div class="connection-title" id="connection-title" role="status" aria-live="polite">尚未连接设备</div><p class="connection-note" id="connection-note">连接一次，即可使用设备信息、灯光和动画管理。</p></div><div class="connection-actions"><button type="button" id="connection-connect">连接设备</button><button type="button" id="connection-change" hidden>更换设备</button><button type="button" id="connection-disconnect" hidden>断开</button></div></div>
-<nav id="tool-tabs" role="tablist" aria-label="工具功能"><button type="button" id="tab-info" role="tab" aria-controls="panel-info" aria-selected="true" tabindex="0">基础信息</button><button type="button" id="tab-flash" role="tab" aria-controls="panel-flash" aria-selected="false" tabindex="-1">固件烧录</button><button type="button" id="tab-animation" role="tab" aria-controls="rainy-manager" aria-selected="false" tabindex="-1">屏幕动画管理</button><button type="button" id="tab-about" role="tab" aria-controls="panel-about" aria-selected="false" tabindex="-1">关于</button></nav>
 <section class="body tool-panel" id="panel-flash" role="tabpanel" aria-labelledby="tab-flash" hidden>
   <header class="flash-intro">
     <h2>更新固件</h2>
@@ -164,10 +189,7 @@
 </section>
 <section class="body tool-panel" id="panel-info" role="tabpanel" aria-labelledby="tab-info">
   <header class="info-heading">
-    <div>
-      <h2>Rainy75 V2</h2>
-      <div class="info-online"><span class="info-dot" aria-hidden="true"></span><span id="info-mode">未连接设备</span></div>
-    </div>
+    <h2>基础信息</h2>
     <div class="info-heading-actions">
       <button type="button" id="info-manual" aria-expanded="false" aria-controls="keyboard-manual">快捷键说明书</button>
       <button type="button" id="info-refresh" disabled>刷新信息</button>
@@ -223,34 +245,42 @@
     </div>
   </div>
 
-  <dl class="info-metrics">
-    <div class="info-metric">
-      <dt>电池电量</dt>
-      <dd><strong id="info-battery">—</strong><span class="info-battery-track" aria-hidden="true"><span id="info-fill"></span></span></dd>
-    </div>
-    <div class="info-metric">
-      <dt>充电状态</dt>
-      <dd><span id="info-charge" data-charge="unknown">未读取</span></dd>
-    </div>
-    <div class="info-metric info-light-row">
-      <dt>键盘灯光</dt>
-      <dd class="info-light-controls"><button type="button" id="info-light" role="switch" aria-label="键盘 RGB 灯光" aria-checked="false" disabled><span></span></button><span id="info-light-state">未读取</span></dd>
-    </div>
-  </dl>
-  <p id="info-status" role="status">连接后会自动读取设备状态。</p>
-
-  <div class="info-preview">
-    <div class="info-visual"><img src="./assets/keyboard.svg" width="760" height="320" alt="Rainy75 V2 键盘布局示意图"></div>
-    <dl class="info-meta">
-      <div><dt>预计续航</dt><dd id="info-runtime">等待读取</dd></div>
-      <div><dt>最近更新</dt><dd id="info-time">—</dd></div>
+  <div class="device-overview">
+    <section class="info-preview" aria-labelledby="info-model">
+      <div class="device-portrait">
+        <div class="device-identity">
+          <h3 id="info-model">Rainy75 V2</h3>
+          <div class="info-online"><span class="info-dot" aria-hidden="true"></span><span id="info-mode">未连接设备</span></div>
+        </div>
+        <img src="./assets/rainy75-v2.png" width="1032" height="468" alt="">
+      </div>
+      <dl class="info-meta">
+        <div><dt>预计续航</dt><dd id="info-runtime">等待读取</dd></div>
+        <div><dt>最近更新</dt><dd id="info-time">—</dd></div>
+      </dl>
+    </section>
+    <dl class="info-metrics">
+      <div class="info-metric">
+        <dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M22 10v4M6 10v4m3-4v4"/></svg>电池电量</dt>
+        <dd><strong id="info-battery">—</strong><span class="info-battery-track" aria-hidden="true"><span id="info-fill"></span></span></dd>
+      </div>
+      <div class="info-metric">
+        <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-13h-7z"/></svg>充电状态</dt>
+        <dd><span id="info-charge" data-charge="unknown">未读取</span></dd>
+      </div>
+      <div class="info-metric info-light-row">
+        <dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>键盘灯光</dt>
+        <dd class="info-light-controls"><button type="button" id="info-light" role="switch" aria-label="键盘 RGB 灯光" aria-checked="false" disabled><span></span></button><span id="info-light-state">未读取</span></dd>
+      </div>
     </dl>
   </div>
+  <p id="info-status" role="status">连接后会自动读取设备状态。</p>
 
   <div class="info-extra">
     <details>
       <summary>设备详情</summary>
       <div class="info-details">
+        <div class="info-visual"><img src="./assets/keyboard.svg" width="760" height="320" loading="lazy" alt="Rainy75 V2 键盘布局示意图"></div>
         <dl>
           <div><dt>设备名称</dt><dd id="info-name">未连接</dd></div>
           <div><dt>设备标识</dt><dd id="info-id">—</dd></div>
@@ -271,7 +301,7 @@
     <header class="about-intro">
       <div class="about-icon" aria-hidden="true">☁</div>
       <div class="about-identity">
-        <div class="about-name"><h2>RainyMurphy</h2><span class="about-version">v1.04</span></div>
+        <div class="about-name"><h2>RainyMurphy</h2><span class="about-version">v1.05</span></div>
         <p class="about-subtitle">开源网页工具</p>
         <p class="about-credit">Made by JimmyRespawn</p>
       </div>
@@ -330,5 +360,7 @@
     </div>
   </div>
 </section>
-</main><dialog id="usb-switch-dialog" aria-labelledby="usb-switch-title"><h3 id="usb-switch-title">检测到 USB 有线键盘</h3><p>是否切换到 USB 连接？切换后将通过有线连接读取状态和管理屏幕。</p><div class="row"><button type="button" class="primary" id="usb-switch-confirm">切换 USB</button><button type="button" id="usb-switch-cancel">暂不切换</button></div></dialog><dialog id="catalog-dialog" aria-labelledby="catalog-title-dialog"><div class="theme-browser-header"><div><h2 id="catalog-title-dialog">社区主题</h2><p>Rainy75 V2 IPS · 320 × 172</p></div><div class="theme-browser-actions"><button type="button" id="catalog-refresh">刷新</button><button type="button" id="catalog-close" aria-label="关闭社区主题">关闭</button></div></div><div class="theme-browser-content"><p id="catalog-status" role="status" aria-live="polite">正在准备主题目录…</p><section class="theme-local-help" id="catalog-help" hidden><h3>请使用本地服务打开</h3><p>双击 HTML 的 <code>file://</code> 方式无法读取社区目录和 BIN，这不是固件文件损坏。</p><p>在 RainyMurphy 文件夹双击 <code>Start-RainyMurphy.cmd</code>，会启动本地服务并自动打开浏览器（需要 Node.js 20+）。使用期间保留服务窗口。</p><p>也可在项目目录运行 <code>npm run dev</code>，然后访问 <a href="http://127.0.0.1:4173/" target="_blank" rel="noopener">http://127.0.0.1:4173</a>。</p><p>本机私有主题仍不会上传；在线版正常使用 HTTPS 地址即可。</p></section><details id="catalog-error-details" hidden><summary>查看原因</summary><pre id="catalog-error"></pre></details><div id="catalog-list"></div><section class="theme-confirmation" id="catalog-confirmation" hidden><h3 id="catalog-selected"></h3><details class="flash-disclosure"><summary>文件指纹（SHA-256）</summary><code id="catalog-selected-hash"></code></details><label><input type="checkbox" id="catalog-confirm"><span>我确认这是适用于 Rainy75 V2 IPS 彩屏的固件。我已知晓刷写外部固件可能导致设备无法正常使用或硬件损坏，并自愿承担由此产生的风险及后果。</span></label><button type="button" id="catalog-apply" disabled>使用这个主题</button></section></div></dialog><noscript>此工具需要启用 JavaScript。</noscript></body>
+  </main>
+</div>
+<dialog id="usb-switch-dialog" aria-labelledby="usb-switch-title"><h3 id="usb-switch-title">检测到 USB 有线键盘</h3><p>是否切换到 USB 连接？切换后将通过有线连接读取状态和管理屏幕。</p><div class="row"><button type="button" class="primary" id="usb-switch-confirm">切换 USB</button><button type="button" id="usb-switch-cancel">暂不切换</button></div></dialog><dialog id="catalog-dialog" aria-labelledby="catalog-title-dialog"><div class="theme-browser-header"><div><h2 id="catalog-title-dialog">社区主题</h2><p>Rainy75 V2 IPS · 320 × 172</p></div><div class="theme-browser-actions"><button type="button" id="catalog-refresh">刷新</button><button type="button" id="catalog-close" aria-label="关闭社区主题">关闭</button></div></div><div class="theme-browser-content"><p id="catalog-status" role="status" aria-live="polite">正在准备主题目录…</p><section class="theme-local-help" id="catalog-help" hidden><h3>请使用本地服务打开</h3><p>双击 HTML 的 <code>file://</code> 方式无法读取社区目录和 BIN，这不是固件文件损坏。</p><p>在 RainyMurphy 文件夹双击 <code>Start-RainyMurphy.cmd</code>，会启动本地服务并自动打开浏览器（需要 Node.js 20+）。使用期间保留服务窗口。</p><p>也可在项目目录运行 <code>npm run dev</code>，然后访问 <a href="http://127.0.0.1:4173/" target="_blank" rel="noopener">http://127.0.0.1:4173</a>。</p><p>本机私有主题仍不会上传；在线版正常使用 HTTPS 地址即可。</p></section><details id="catalog-error-details" hidden><summary>查看原因</summary><pre id="catalog-error"></pre></details><div id="catalog-list"></div><section class="theme-confirmation" id="catalog-confirmation" hidden><h3 id="catalog-selected"></h3><details class="flash-disclosure"><summary>文件指纹（SHA-256）</summary><code id="catalog-selected-hash"></code></details><label><input type="checkbox" id="catalog-confirm"><span>我确认这是适用于 Rainy75 V2 IPS 彩屏的固件。我已知晓刷写外部固件可能导致设备无法正常使用或硬件损坏，并自愿承担由此产生的风险及后果。</span></label><button type="button" id="catalog-apply" disabled>使用这个主题</button></section></div></dialog><noscript>此工具需要启用 JavaScript。</noscript></body>
 </html>
