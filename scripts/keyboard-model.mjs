@@ -2,13 +2,15 @@
 // dimensions besides front height, slope and nominal pitch are visual estimates.
 import {writeFile} from 'node:fs/promises';
 import '../src/viewer/vendor/three.min.js';
+import {switchPalette,switchParts} from './switch-model.mjs';
 const T=globalThis.THREE;
 T.ColorManagement.enabled=true;
 const pitch=19.05,width=320,depth=135,angle=8.5*Math.PI/180;
 const bottom=-(17.4+Math.sin(angle)*depth/2);
 const palette={
+  ...switchPalette,
   shell:0xced2db, edge:0xe8eaf1, gap:0x373d50, plate:0xa6afc0, foam:0x323744,
-  pcb:0x526e71, contact:0xd4a779, switch:0xe4e9f4, stem:0xb9c1d1, cap:0xf5f7fc,
+  pcb:0x526e71, contact:0xd4a779, cap:0xf5f7fc,
   glass:0x121520, screen:0x2f3d64, badge:0x969fb4, insert:0xdadddf, rubber:0x595d6a,
   waist:0x969eac, engraving:0x5c6272, satin:0x9299a8, chrome:0xd6d9e2,
   socket:0x151722, enamel:0x747c90
@@ -21,6 +23,8 @@ for(const [name,color] of Object.entries(palette)){
     baseColorFactor:[...new T.Color(color).toArray(),name==='cap' ? .86 : 1],
     metallicFactor:metal ? .38 : 0,roughnessFactor:metal ? .37 : .56
   };
+  if(name==='brass')Object.assign(pbrMetallicRoughness,{metallicFactor:.67,roughnessFactor:.29});
+  if(name==='switchLens')pbrMetallicRoughness.roughnessFactor=.25;
   scene.materials.push({name,pbrMetallicRoughness,...(name==='cap'?{alphaMode:'BLEND'}:{})});
 }
 
@@ -102,6 +106,21 @@ function cutout(w,d,r,h,holes,finish,bevel=0){
   return mesh(geometry.rotateX(-Math.PI/2),finish);
 }
 
+// Export the switch on its own, then reuse its existing packed primitives in
+// the complete keyboard. Opening the switch view requires no second download.
+const parts=switchParts(T,outline).map(({geometry,finish})=>{
+  const id=mesh(geometry,finish);
+  const name=({switch:'Upper housing',switchBase:'Lower housing',switchInset:'Guide and clips',
+    switchLens:'Light pipe',stem:'Cross stem',brass:'Contact pins'})[finish];
+  scene.meshes[id].extras={switchPart:true};
+  return {name,mesh:id};
+});
+await writeModel('switch.glb',{
+  ...scene,asset:{...scene.asset,generator:'RainyMurphy · Frosted five-pin switch'},
+  nodes:parts,scenes:[{nodes:parts.map((_,i)=>i)}],
+  materials:scene.materials.filter(m=>Object.hasOwn(switchPalette,m.name))
+});
+
 const keys=[];
 function row(z,items){
   let left=-8;
@@ -128,8 +147,8 @@ const apertures=[
   [19.1,19.2,1.55,-7.5*pitch,top],[12.48*pitch,19.2,1.6,-.35*pitch,top],
   [38,19.2,1.5,right,top]
 ];
-// Local Y = 0 is the machined deck. The rain mark is a blind cut with a
-// separate floor, so the rim and the inner island catch the light as it turns.
+// Local Y = 0 is the machined deck. The whole cloud and the three rain
+// strokes are blind cuts with their floors at the same depth.
 const logoX=7.5*pitch,logoZ=1.5*pitch;
 function rainMark(){
   const cloud=new T.Path();
@@ -137,20 +156,16 @@ function rainMark(){
   cloud.bezierCurveTo(-7.3,-.9,-7.25,3.95,-3.98,3.95);
   cloud.bezierCurveTo(-2.94,7.59,2.08,7.68,3.52,4.05);
   cloud.bezierCurveTo(7.18,4.43,7.47,-.9,4.03,-.9);
-  const outline=cloud.getPoints(12);
-  const island=outline.map(p=>new T.Vector2(p.x*.83,2.7+(p.y-2.7)*.79));
   const drops=[-3.36,0,3.36].map(x=>{
     const path=new T.Path();
     path.absarc(0,.94,.49,0,Math.PI);
     path.absarc(0,-.94,.49,Math.PI,2*Math.PI);
     return path.getPoints(5).map(p=>p.rotateAround(new T.Vector2(),-.46).add(new T.Vector2(x,-4)));
   });
-  const paths=[outline,...drops];
+  const paths=[cloud.getPoints(12),...drops];
   const pockets=paths.map(points=>new T.Path(points.map(p=>p.clone().add(new T.Vector2(logoX,-logoZ)))));
   const floors=paths.map(points=>new T.Shape(points));
-  floors[0].holes.push(new T.Path(island));
-  const center=new T.Shape(island.map(p=>p.clone().add(new T.Vector2(logoX,-logoZ))));
-  return {pockets,center,floors};
+  return {pockets,floors};
 }
 const mark=rainMark();
 const chamfer=.8,deckThickness=5.45,engravingDepth=.62;
@@ -167,7 +182,7 @@ function deckSection(name,shape,from,to){
 const pocketBase=-engravingDepth-.18;
 deckSection('Deck backing',frame,-deckThickness,pocketBase);
 frame.holes.push(...mark.pockets);
-deckSection('Upper shell',[frame,mark.center],pocketBase,0);
+deckSection('Upper shell',frame,pocketBase,0);
 const relief=new T.ShapeGeometry(mark.floors).rotateX(-Math.PI/2);
 put('Rain engraving',mesh(relief,'engraving'),logoX,-engravingDepth,logoZ,47,{logo:true});
 
@@ -175,24 +190,43 @@ put('Rain engraving',mesh(relief,'engraving'),logoX,-engravingDepth,logoZ,47,{lo
 // then climbs through a milled, concave waist along each short side.
 const sin=Math.sin(angle),cos=Math.cos(angle);
 const rear=-depth*cos/2,rearSetback=3.2,rearTop=bottom+.56+17.45;
-const panelTop=rearTop-1.55,panelBottom=bottom+.56;
+// Project the widest skirt of the outer keycaps straight down to the base.
+const keyEdge=Math.max(...keys.map(({x,w})=>Math.abs(x)+w/2));
+const rearRadius=5*cos-rearSetback;
+const panelTop=rearTop-1.55,panelHeight=panelTop-bottom,rearRoll=6.8;
+const portY=(panelTop+bottom+.56)/2,portZ=rear+rearSetback,wellDepth=5.35;
+const portHalf=17.25,portHeight=10.65,portRadius=2.8;
+const rearFlat=width/2-17;
 const perimeter=[];
 function station(x,z,deckX,deckZ){
   const t=T.MathUtils.clamp(.5-z/(depth-10),0,1);
   const sweep=4*t*(1-t)*(.4+1.05*t);
   const seam=T.MathUtils.lerp(bottom+.56,rearTop,t);
-  const waist=4.6*sweep;
+  // Hold the lower wall at the keycap edge for its entire length. Only the
+  // corner arcs turn inward. The wider upper shell returns underneath at the front.
+  const side=T.MathUtils.clamp((Math.abs(x)-width/2+5)/5,0,1);
+  const limit=keyEdge-rearRadius*(1-side);
+  const sideInset=Math.max(0,Math.abs(x)-limit);
+  const waist=sideInset+3.15*sweep;
   const top=-deckZ*sin;
   // Blend the rear offset around the two 5 mm corner radii only.
   const back=T.MathUtils.clamp(1-(z+depth/2)/5,0,1);
   const edge=(height,inset=0,setback=0)=>[x-Math.sign(x)*inset,height,z*cos+back*setback];
-  const inner=(height,extra=0)=>[x*(width-11)/width,height,z*cos*(depth-10)/depth+back*extra];
-  perimeter.push({x,z,deck:[deckX,top,deckZ*cos],edge,inner,top,seam,waist,sweep,back});
+  const inner=(height,extra=0,inset=0)=>[
+    x*(1-Math.max(5.5,inset+.7)/(width/2)),height,z*cos*(depth-10)/depth+back*extra
+  ];
+  const roll=T.MathUtils.smoothstep(t,.72,1);
+  perimeter.push({deck:[deckX,top,deckZ*cos],edge,inner,top,seam,waist,sweep,back,sideInset,
+    sign:Math.sign(x),roll,end:Math.abs(z)===depth/2,flat:back===1&&Math.abs(x)<=rearFlat,
+    port:back===1&&Math.abs(x)===portHalf});
 }
 const border=outline(width,depth,5,0,0,8);
 for(let i=0;i<border.length;i++){
   const [x,z]=border[i],next=border[(i+1)%border.length];
   station(x,z,...frameOutline[i]);
+  if(z===-depth/2&&next[1]===z){
+    for(const a of [-rearFlat,-portHalf,portHalf,rearFlat])station(a,z,a,z+chamfer);
+  }
   if(Math.abs(next[1]-z)>100){
     for(let j=1;j<40;j++){
       const along=z+(next[1]-z)*j/40;
@@ -203,10 +237,10 @@ for(let i=0;i<border.length;i++){
 
 // Separate surface strips keep the crisp lips of the recess, with smooth
 // normals through its interior. A strip that tapers to zero ends in a point.
-function band(name,finish,lift,rows,{openRear=false}={}){
-  const coords=[],triangles=[],n=perimeter.length;
+function band(name,finish,lift,rows,{stations=perimeter,skip}={}){
+  const coords=[],triangles=[],n=stations.length;
   const vertices=new Map();
-  const grid=rows.map(row=>perimeter.map(p=>{
+  const grid=rows.map(row=>stations.map(p=>{
     const xyz=row(p).map(Math.fround);
     return {xyz,key:xyz.join(',')};
   }));
@@ -223,7 +257,7 @@ function band(name,finish,lift,rows,{openRear=false}={}){
   for(let j=1;j<grid.length;j++){
     for(let i=0;i<n;i++){
       const next=(i+1)%n;
-      if(openRear&&perimeter[i].back===1&&perimeter[next].back===1)continue;
+      if(skip?.(stations[i],stations[next],j))continue;
       const a=grid[j-1][i],b=grid[j-1][next],c=grid[j][i],d=grid[j][next];
       triangle(a,c,b);triangle(b,c,d);
     }
@@ -235,36 +269,71 @@ function band(name,finish,lift,rows,{openRear=false}={}){
 }
 const upper=p=>p.edge(p.seam+6.9*p.sweep);
 const shoulder=p=>p.edge(p.top-chamfer);
-const sole=p=>p.edge(panelBottom,0,rearSetback);
-const bevel=p=>[p.x*(width-1.15)/width,bottom,sole(p)[2]*(depth-1.15)/depth];
 band('Deck bevel','edge',47,[shoulder,p=>p.deck]);
-band('Front and upper sides','shell',47,[upper,shoulder],{openRear:true});
+band('Front and upper sides','shell',47,[upper,shoulder],{skip:(a,b)=>a.flat&&b.flat});
 function recess(sign){
   const rows=[];
   for(let j=0;j<=8;j++){
     const f=j/8;
     rows.push(p=>{
       const height=.19+((sign>0?6.9:6.45)-.19)*Math.pow(f,1.46);
-      return p.edge(p.seam+sign*height*p.sweep,p.waist*(1-f));
+      const lip=sign>0?0:p.sideInset;
+      return p.edge(p.seam+sign*height*p.sweep,T.MathUtils.lerp(p.waist,lip,f));
     });
   }
   return sign>0?rows:rows.reverse();
 }
 const high=recess(1),low=recess(-1);
-// The lower casting steps back beneath the upper housing at the USB edge.
-// The inset rear wall runs all the way down to the same narrow base bevel.
-const panelShoulder=p=>p.edge(p.seam-6.45*p.sweep-(rearTop-panelTop)*p.back,0,rearSetback);
+// Bend only in the YZ plane. The USB elevation keeps vertical ends and a
+// level baseline, while the side elevation rolls from the seam into the sole.
+const panelShoulder=p=>p.edge(p.seam-6.45*p.sweep-(rearTop-panelTop)*p.back,p.sideInset,rearSetback);
+const rollDepth=a=>rearRoll*(1-Math.cos(a));
+function lowerWall(p,a){
+  const [x,y,z]=panelShoulder(p);
+  return [x,T.MathUtils.lerp(y,bottom+.56*(1-p.back),Math.sin(a)),z+p.roll*rollDepth(a)];
+}
+function sole(p){
+  const [x,,z]=lowerWall(p,Math.PI/2);
+  // Fade the narrow side chamfer out where the rear curve meets the base.
+  return [x-x*1.15/width*(1-p.back),bottom,z-z*1.15/depth*(1-p.roll)];
+}
 const jointBase=p=>p.back?panelShoulder(p):low.at(-1)(p);
-const jointTop=p=>p.back?p.edge(p.seam,0,rearSetback+.6):high[0](p);
-band('Upper scoop','waist',47,high);
+const jointTop=p=>p.back?p.edge(p.seam,p.sideInset,rearSetback+.6):high[0](p);
+// The straight front and rear spans are already closed by the upper return.
+band('Upper scoop','waist',47,high,{skip:(a,b)=>a.end&&b.end});
 band('Inset joint','gap',-74,[jointBase,jointTop]);
 band('Lower scoop','waist',-74,low);
-band('Lower sides','shell',-74,[sole,panelShoulder],{openRear:true});
-band('Base bevel','edge',-74,[bevel,sole]);
+// Sample the rounded connector opening at the same heights as the curved
+// surface. Its outer mouth follows the roll, its inner seat stays planar.
+const heights=outline(portHalf*2,portHeight,portRadius,0,portY,8)
+  .filter(([x])=>x>0).map(([,y])=>y);
+for(let i=0;i<=24;i++){
+  const y=panelTop-panelHeight*Math.sin(i*Math.PI/48);
+  if(!heights.some(h=>Math.abs(h-y)<.01))heights.push(y);
+}
+const sections=heights.sort((a,b)=>a-b).map(y=>{
+  const a=Math.asin(T.MathUtils.clamp((panelTop-y)/panelHeight,0,1));
+  const dy=Math.max(0,Math.abs(y-portY)-portHeight/2+portRadius);
+  const width=portHalf-portRadius+Math.sqrt(Math.max(0,portRadius**2-dy**2));
+  return {a,y,width,open:dy<=portRadius+1e-6};
+});
+const profileRows=sections.map(({a,width})=>p=>{
+  const xyz=lowerWall(p,a);
+  if(p.port)xyz[0]=p.sign*width;
+  return xyz;
+});
+band('Lower sides','shell',-74,profileRows,{
+  skip:(a,b,j)=>a.port&&b.port&&sections[j-1].open&&sections[j].open
+});
+const rim=sections.filter(s=>s.open).map(({a,y,width})=>[width,y,portZ+rollDepth(a)]);
+band('Connector recess','shell',-74,[p=>p,([x,y])=>[x,y,portZ+wellDepth]],{
+  stations:[...rim,...rim.slice().reverse().map(([x,y,z])=>[-x,y,z])]
+});
+band('Base bevel','edge',-74,[sole,p=>lowerWall(p,Math.PI/2)]);
 // Close the backs of the shells so the separate halves also read in the exploded view.
-const jointLip=p=>p.inner(p.seam);
-const trayLip=p=>p.inner(p.seam,3.1);
-const trayEdge=p=>p.inner(bottom+.56,3.1);
+const jointLip=p=>p.inner(p.seam,0,p.waist);
+const trayLip=p=>p.inner(p.seam,5.6,p.waist);
+const trayEdge=p=>p.inner(bottom+.56,6.1,p.sideInset);
 band('Upper return','shell',47,[p=>p.inner(p.top-deckThickness+1),jointLip,high[0]]);
 band('Lower lip','shell',-74,[jointTop,trayLip]);
 band('Tray walls','shell',-74,[trayLip,trayEdge]);
@@ -279,13 +348,9 @@ for(const key of keys){
 }
 put('Damping',slab(308,122,1.32,3,'foam'),0,-4,-2,-14);
 put('Switch plate',cutout(309,124,3,1.5,holes,'plate'),0,-2.6,-2,5);
-const housing=mesh(profile([[13.7,13.7,1,-2.4],[14.5,14.5,1,-.9],[14.5,14.5,1,.45],[11.5,11.5,1.3,3.3],[11,11,1.1,3.55]]),'switch');
-const stem=slab(4.4,1.3,3,.3,'stem'),stem2=slab(1.3,4.4,3,.3,'stem');
 const caps=new Map();
 for(const {x,z,w,code,label} of keys){
-  put('Switch',housing,x,0,z,26);
-  put('Stem X',stem,x,3.4,z,26);
-  put('Stem Z',stem2,x,3.4,z,26);
+  for(const part of parts)put(part.name,part.mesh,x,0,z,26);
   if(!caps.has(w)){
     const dome=(x,z)=>10.25+.52*Math.pow(2*x/(w-4),2)+.1*z;
     caps.set(w,mesh(profile([
@@ -330,7 +395,7 @@ glass.absarc(144.5,-39.5,3.5,0,-Math.PI/2,true);
 glass.absarc(-144.5,-39.5,3.5,-Math.PI/2,-Math.PI,true);
 glass.absarc(-144.5,13.5,3.5,Math.PI,Math.PI/2,true);
 const underside=new T.Shape(perimeter.map(p=>{
-  const [x,,z]=bevel(p);
+  const [x,,z]=sole(p);
   return new T.Vector2(x,z);
 }));
 underside.holes.push(glass);
@@ -369,7 +434,7 @@ for(const [line,count] of [4,5,4].entries()){
 
 // Rear elevation, drawn left to right as seen from the cable side (-Z).
 function rearFace(name,lo,hi,z,depth,holes,lift){
-  const half=width/2-5;
+  const half=rearFlat;
   const face=new T.Shape([[-half,lo],[half,lo],[half,hi],[-half,hi]].map(([x,y])=>new T.Vector2(x,y)));
   face.holes=holes;
   const wall=new T.ExtrudeGeometry(face,{depth,bevelEnabled:false,curveSegments:6});
@@ -406,9 +471,6 @@ function rainyLetters(){
 }
 rearFace('Rear rail',rearTop,(depth/2-chamfer)*sin-chamfer,rear,.5,rainyLetters(),47);
 put('Rear lettering',slab(33,5.6,.42,.5,'engraving'),0,0,rear+.93,47,{},-Math.PI/2);
-const portY=(panelTop+panelBottom)/2,portZ=rear+rearSetback,wellDepth=3.25;
-const opening=new T.Path(outline(34.5,10.65,2.8,0,portY,8).map(([x,y])=>new T.Vector2(x,y)));
-rearFace('Recessed rear panel',panelBottom,panelTop,portZ,wellDepth,[opening],-74);
 function port(name,id,x,offset=0){
   put(name,id,-x,portY,portZ+wellDepth-offset,-74,{},-Math.PI/2);
 }
@@ -420,13 +482,15 @@ port('Indicator',slab(.74,.74,.28,.36,'socket'),2.35);
 port('Switch ring',slab(5.86,5.86,.56,2.92,'socket'),7.55);
 port('Power button',slab(3.04,3.04,1.59,1.51,'chrome',.18),7.55,.34);
 
-scene.buffers.push({byteLength:offset});
-const json=Buffer.from(JSON.stringify(scene));
-const jsonSize=Math.ceil(json.length/4)*4;
-const head=Buffer.alloc(20),bin=Buffer.alloc(8);
-head.write('glTF');head.writeUInt32LE(2,4);head.writeUInt32LE(28+jsonSize+offset,8);
-head.writeUInt32LE(jsonSize,12);head.write('JSON',16);
-bin.writeUInt32LE(offset);bin.write('BIN\0',4);
-const payload=Buffer.concat([head,json,Buffer.alloc(jsonSize-json.length,32),bin,...chunks]);
-await writeFile(new URL('../src/viewer/rainy75.glb',import.meta.url),payload);
-console.log('Generated Rainy75 V2 IPS',keys.length,'keys,',payload.length,'bytes');
+async function writeModel(file,doc){
+  const json=Buffer.from(JSON.stringify({...doc,buffers:[{byteLength:offset}]}));
+  const jsonSize=Math.ceil(json.length/4)*4;
+  const head=Buffer.alloc(20),bin=Buffer.alloc(8);
+  head.write('glTF');head.writeUInt32LE(2,4);head.writeUInt32LE(28+jsonSize+offset,8);
+  head.writeUInt32LE(jsonSize,12);head.write('JSON',16);
+  bin.writeUInt32LE(offset);bin.write('BIN\0',4);
+  const payload=Buffer.concat([head,json,Buffer.alloc(jsonSize-json.length,32),bin,...chunks]);
+  await writeFile(new URL('../src/viewer/'+file,import.meta.url),payload);
+  console.log('Generated',file,payload.length,'bytes');
+}
+await writeModel('rainy75.glb',scene);

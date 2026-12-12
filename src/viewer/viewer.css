@@ -34,7 +34,7 @@
   border-radius: 9px;
   background: transparent;
 }
-.viewer-views button {padding: 9px 15px;}
+.viewer-views button {padding: 9px clamp(9px, 1.2vw, 15px);}
 .viewer-views button:hover, .viewer-tools button:hover {background: var(--track); color: var(--ink);}
 .viewer-views button[aria-pressed=true] {color: white; background: var(--violet); box-shadow: 0 2px 5px #2a215f30;}
 #viewer-stage {min-height: 0; min-width: 0; position: relative;}

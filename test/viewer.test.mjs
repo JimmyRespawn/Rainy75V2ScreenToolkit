@@ -9,6 +9,7 @@ const read=path=>fs.readFile(new URL('../src/'+path,import.meta.url));
 test('the 3D view loads on demand and ignores a late result after closing',async()=>{
   const html=(await read('index.html')).toString();
   assert.doesNotMatch(html,/(?:href|src)="[^"]*viewer\//);
+  assert.match(html,/data-view="switch"/);
   const {ctx,get}=await createHarness();
   const dialog=get('keyboard-viewer'),open=get('info-3d').onclick;
   const close=()=>{
@@ -69,8 +70,8 @@ test('offline preview uses only local sidecars and has no firmware dependency',a
   for(const url of resources.filter(url=>!url.endsWith('/model.js')))await read(url);
 });
 
-test('the packaged GLB matches the viewer layout and contains no external resources',async()=>{
-  const bytes=await read('viewer/rainy75.glb');
+async function unpackModel(file){
+  const bytes=await read('viewer/'+file);
   assert.equal(bytes.toString('ascii',0,4),'glTF');
   assert.equal(bytes.readUInt32LE(4),2);
   assert.equal(bytes.readUInt32LE(8),bytes.length);
@@ -80,6 +81,36 @@ test('the packaged GLB matches the viewer layout and contains no external resour
   assert.equal(doc.buffers.length,1);
   assert.equal(doc.buffers[0].uri,undefined);
   assert.equal(doc.images,undefined);
+  return {doc,bin:bytes.subarray(end+8)};
+}
+
+test('the standalone switch and all 79 mounted switches share the same geometry and finishes',async()=>{
+  const {doc:unit,bin}=await unpackModel('switch.glb');
+  const {doc:board,bin:assembly}=await unpackModel('rainy75.glb');
+  assert(assembly.subarray(0,bin.length).equals(bin));
+  const finishes=new Set();
+  assert.equal(unit.scenes[unit.scene].nodes.length,6);
+  for(const id of unit.scenes[unit.scene].nodes){
+    const {mesh}=unit.nodes[id],part=unit.meshes[mesh];
+    assert(part.extras.switchPart);
+    assert.deepEqual(board.meshes[mesh],part);
+    const [{material,attributes}]=part.primitives;
+    assert.deepEqual(board.materials[material],unit.materials[material]);
+    const finish=unit.materials[material].name;
+    finishes.add(finish);
+    const bounds=unit.accessors[attributes.POSITION];
+    if(finish==='stem')assert(bounds.max[1]>.0079);
+    if(finish==='brass')assert(bounds.min[1]<-.0078);
+    const copies=board.nodes.filter(n=>n.mesh===mesh);
+    assert.equal(copies.length,79);
+    assert.equal(new Set(copies.map(n=>n.translation.join(','))).size,79);
+    assert(copies.every(n=>n.extras.lift===26));
+  }
+  assert.deepEqual(finishes,new Set(['switch','switchBase','switchInset','switchLens','stem','brass']));
+});
+
+test('the packaged GLB matches the viewer layout and contains no external resources',async()=>{
+  const {doc}=await unpackModel('rainy75.glb');
   const codes=doc.nodes.map(n=>n.extras.code).filter(Boolean);
   assert.equal(codes.length,79);
   assert.equal(new Set(codes).size,codes.length);
@@ -93,12 +124,11 @@ test('the packaged GLB matches the viewer layout and contains no external resour
 
 async function modelProbe(){
   await import('../src/viewer/vendor/three.min.js');
-  const T=globalThis.THREE,bytes=await read('viewer/rainy75.glb');
-  const end=20+bytes.readUInt32LE(12),doc=JSON.parse(bytes.toString('utf8',20,end));
+  const T=globalThis.THREE,{doc,bin}=await unpackModel('rainy75.glb');
   function attribute(index,Type,size){
     const {bufferView,count}=doc.accessors[index];
-    const offset=bytes.byteOffset+end+8+doc.bufferViews[bufferView].byteOffset;
-    return new T.BufferAttribute(new Type(bytes.buffer,offset,count*size),size);
+    const offset=bin.byteOffset+doc.bufferViews[bufferView].byteOffset;
+    return new T.BufferAttribute(new Type(bin.buffer,offset,count*size),size);
   }
   const surface=new T.MeshBasicMaterial();
   function part(name){
@@ -121,25 +151,25 @@ async function modelProbe(){
   return {T,part,near,hit,nodes:doc.nodes};
 }
 
-test('the assembled case has a smooth front, two scooped sides, a flush module and a blind rain engraving',async()=>{
+test('the assembled case has a smooth front, two scooped sides and a flush module',async()=>{
   const {T,part,near,hit}=await modelProbe();
-  const walls=['Front and upper sides','Upper scoop','Inset joint','Lower scoop','Lower sides'].map(part);
+  const walls=['Front and upper sides','Upper scoop','Inset joint','Lower scoop','Lower sides','Base bevel'].map(part);
   const slope=8.5*Math.PI/180,bottom=-17.4-67.5*Math.sin(slope);
   for(const h of [1,8,16])near(hit(walls,new T.Vector3(0,bottom+h,80),new T.Vector3(0,0,-1)),80-67.5*Math.cos(slope));
   for(const side of [-1,1]){
-    const inset=h=>hit(walls,new T.Vector3(180*side,bottom+h,0),new T.Vector3(-side,0,0))-20;
-    near(inset(1),0);
-    assert(inset(9)>4);
+    const inset=(h,z=0)=>hit(walls,new T.Vector3(180*side,bottom+h,z),new T.Vector3(-side,0,0))-20;
+    const shoulder=160-new T.Box3().setFromObject(part('Delete')).max.x;
+    near(inset(2.6),shoulder);
+    near(inset(6,-48),shoulder);
+    for(const h of [.6,1.75,6,12])near(inset(h,-54),shoulder);
+    assert(inset(.3,0)>shoulder+.15);
+    for(const z of [-48,-30,-12,0,18,35,46,53,57,60])near(inset(.63,z),shoulder);
+    near(inset(2,61),0);
+    assert(inset(9)>shoulder+2.5);
     near(inset(18),0);
   }
-  const deck=['Upper shell','Rain engraving','Deck backing'].map(part);
-  const tilt=deck[0].quaternion,normal=new T.Vector3(0,1,0).applyQuaternion(tilt);
-  const sample=(z,side=1)=>hit(deck,new T.Vector3(7.5*19.05,side*10,1.5*19.05+z).applyQuaternion(tilt),normal.clone().multiplyScalar(-side));
-  near(sample(-2.5),10); // Cloud island
-  near(sample(.5),10.62); // Rim
-  near(sample(4),10.62); // Centre raindrop
-  near(sample(4,-1),10-5.45); // Solid backing
   const screen=part('IPS');
+  const normal=new T.Vector3(0,1,0).applyQuaternion(part('Upper shell').quaternion);
   near(screen.position.dot(normal)+screen.userData.faceOffset,0);
   for(const name of ['IPS housing','IPS glass','IPS']){
     const item=part(name);
@@ -148,19 +178,78 @@ test('the assembled case has a smooth front, two scooped sides, a flush module a
   }
 });
 
-test('the recessed rear runs straight down to the base with a deeper pocket for the port and switch',async()=>{
+test('the entire cloud below PgDn is recessed, with three separate drops and solid backing',async()=>{
+  const {T,part,near,hit}=await modelProbe();
+  const deck=['Upper shell','Rain engraving','Deck backing'].map(part);
+  const tilt=deck[0].quaternion,normal=new T.Vector3(0,1,0).applyQuaternion(tilt);
+  function sample(x,z,side=1){
+    const origin=new T.Vector3(7.5*19.05+x,side*10,1.5*19.05+z).applyQuaternion(tilt);
+    return hit(deck,origin,normal.clone().multiplyScalar(-side));
+  }
+  for(const [x,z] of [[-5,-1.5],[0,-2.5],[5,-1.5],[0,-5.6],[0,.5]]){
+    near(sample(x,z),10.62);
+    near(sample(x,z,-1),10-5.45);
+  }
+  for(const x of [-3.36,0,3.36])near(sample(x,4),10.62);
+  near(sample(0,1.8),10); // Metal between cloud and rain
+  near(sample(7,-1.5),10); // Uncut deck outside the cloud
+});
+
+test('the sole stays level along the sides and rolls up across the full USB edge',async()=>{
+  const {T,part,near,hit,nodes}=await modelProbe();
+  const base=['Underside','Base bevel','Lower sides'].map(part);
+  const elevation=(x,z)=>hit(base,new T.Vector3(x,-40,z),new T.Vector3(0,1,0));
+  const plane=elevation(0,38);
+  for(const side of [-1,1]){
+    for(const z of [-12,40,60])near(elevation(151*side,z),plane);
+  }
+  for(const x of [-150,-70,0,70,150]){
+    near(elevation(x,-56),plane);
+    assert(elevation(x,-58)>plane+.2);
+    assert(elevation(x,-60)>plane+1.8);
+    near(elevation(x,-60),elevation(35,-60));
+  }
+  const feet=nodes.filter(n=>n.name==='Foot');
+  assert.equal(feet.length,4);
+  assert.equal(new Set(feet.map(n=>n.translation[1])).size,1);
+});
+
+test('the rear curves in from the groove on both sides of the recessed USB port and power switch',async()=>{
   const {T,part,near,hit,nodes}=await modelProbe();
   const rear=nodes.filter(n=>n.extras.lift===-74||n.name==='Rear rail').map(n=>part(n.name));
   const depth=(x,y)=>hit(rear,new T.Vector3(x,y,-80),new T.Vector3(0,0,1));
   const outer=depth(55,0);
-  for(const y of [-12,-18,-25,-26.7])near(depth(55,y),outer+3.2);
-  const edge=new T.Box3().setFromObject(part('Base bevel'));
-  near(edge.min.z+80,outer+3.2);
+  for(const x of [-150,-72,-18,18,72,150]){
+    const [lip,shoulder,mid,lower,edge]=[-11,-15,-19,-23,-27].map(y=>depth(x,y)-outer);
+    near(lip,3.2);
+    assert(shoulder>lip+.12);
+    assert(mid-shoulder>shoulder-lip);
+    assert(lower-mid>mid-shoulder);
+    assert(edge-lower>lower-mid);
+    near(depth(x,-26),depth(0,-26)); // Continuous panel below the cutout.
+  }
   const center=part('USB-C').position.y,well=depth(13,center);
-  assert(well>outer+6);
+  assert(well>depth(18,center-5)+2);
   for(const x of [5.9,-7.55]){
     const component=depth(x,center);
-    assert(component>outer+3.2&&component<well);
+    assert(component>depth(18,center)&&component<well);
+  }
+});
+
+test('looking straight at the USB edge, both square ends line up with the outer keycap skirts',async()=>{
+  const {T,part,hit}=await modelProbe();
+  const wall=['Lower sides','Base bevel','Lower lip','Tray walls','Lower shell'].map(part);
+  const bottom=-17.4-67.5*Math.sin(8.5*Math.PI/180);
+  const visible=(x,h)=>hit(wall,new T.Vector3(x,bottom+h,-80),new T.Vector3(0,0,1))<30;
+  for(const side of [-1,1]){
+    const box=new T.Box3().setFromObject(part(side>0?'Delete':'Escape'));
+    const edge=side>0?box.max.x:-box.min.x;
+    for(const h of [.6,1,2,6,10,15]){
+      assert(visible(side*(edge-.05),h));
+      assert(!visible(side*(edge+.05),h));
+    }
+    assert(visible(side*(edge-.55),.05));
+    assert(!visible(side*(edge-.55),-.05));
   }
 });
 

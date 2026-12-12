@@ -9,6 +9,8 @@
     "俯视": "Top",
     "背面": "Back",
     "拆解": "Layers",
+    "轴体": "Switch",
+    "五脚轴 · 点击试按，拖动旋转，按住空格键持续下压": "5-pin switch · Click to press, drag to rotate, hold Space to keep it down",
     "彩屏": "Screen",
     "缩小模型": "Zoom out",
     "放大模型": "Zoom in",

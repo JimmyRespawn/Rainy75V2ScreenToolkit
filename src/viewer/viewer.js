@@ -12,6 +12,7 @@
     top:{...home,yaw:0,pitch:Math.PI/2-.001,zoom:1},
     back:{...home,yaw:Math.PI,pitch:-1.24,y:-13},
     layers:{...home,yaw:-.46,pitch:.36,spread:1,y:-12,zoom:1},
+    switch:{...home,yaw:-2.49,pitch:.32,zoom:1.04},
     screen:{...home,yaw:0,pitch:1.42,zoom:6.2}
   };
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
@@ -35,7 +36,7 @@
       return [name,new T.MeshStandardMaterial({color:new T.Color(r,g,b),metalness:pbr.metallicFactor,
         roughness:pbr.roughnessFactor,transparent:opacity<1,opacity})];
     }));
-    const shapes=doc.meshes.map(({primitives:[part]})=>{
+    const shapes=doc.meshes.map(({primitives:[part],extras})=>{
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',attribute(part.attributes.POSITION));
       geometry.setAttribute('normal',attribute(part.attributes.NORMAL));
@@ -52,11 +53,14 @@
         }
         geometry.setAttribute('color',new T.Float32BufferAttribute(tones,3));
       }
-      return {geometry,material,nodes:[]};
+      return {geometry,material,nodes:[],switchPart:extras?.switchPart};
     });
     for(const node of doc.nodes)shapes[node.mesh].nodes.push(node);
     const layers=new Map(),keys=new Map();
-    let screen,backplate,bezel;
+    const switchGroup=new T.Group();
+    switchGroup.visible=false;
+    scene.add(switchGroup);
+    let screen,backplate,bezel,slider;
     function place(item,lift){
       if(!layers.has(lift)){
         const group=new T.Group();
@@ -68,7 +72,13 @@
       obj.position.fromArray(node.translation).multiplyScalar(1000);
       obj.quaternion.fromArray(node.rotation);
     }
-    for(const {geometry,material,nodes} of shapes){
+    for(const {geometry,material,nodes,switchPart} of shapes){
+      if(switchPart){
+        // One unrotated copy shares its buffers with the 79-key instanced set.
+        const piece=new T.Mesh(geometry,material);
+        switchGroup.add(piece);
+        if(material===materials.stem)slider=piece;
+      }
       const first=nodes[0].extras;
       if(!first.code&&nodes.length>1&&nodes.every(n=>n.extras.lift===first.lift)){
         const batch=new T.InstancedMesh(geometry,material,nodes.length),dummy=new T.Object3D();
@@ -92,7 +102,7 @@
         place(item,lift);
       }
     }
-    return {keys,screen,layers,materials,backplate,bezel};
+    return {keys,screen,layers,materials,backplate,bezel,switchGroup,slider};
   }
 
   function texture(T,w,h,draw){
@@ -260,6 +270,9 @@
     const {keys,layers,materials}=model;
     Object.values(materials).forEach(material=>disposables.add(material));
     const {ink,display,idle,ground,cloud}=details(T,model,scene);
+    const boardShadow=ground.material.map;
+    disposables.add(boardShadow);
+    let switchShadow;
     const moduleCenter=display.getWorldPosition(new T.Vector3());
     disposables.add(idle);
     scene.add(new T.HemisphereLight(0xfffaff,0xc0cef5,.44));
@@ -274,6 +287,7 @@
     const pose={...home},target={...home};
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='default',last=0;
+    let heldSwitch=false,switchUntil=0;
     const presses=new Map();
     function request(){
       if(!frame&&!signal.aborted)frame=requestAnimationFrame(draw);
@@ -287,7 +301,15 @@
         if(reduced||Math.abs(delta)<.0008)pose[key]=target[key];
         else{pose[key]+=delta*(1-Math.exp(-dt/68));moving=true;}
       }
+      const closeUp=mode==='switch';
       for(const [lift,group] of layers)group.position.y=pose.spread*lift;
+      if(closeUp){
+        const goal=heldSwitch||now<switchUntil ? -3.6 : 0;
+        const slider=model.slider.position;
+        slider.y=reduced?goal:T.MathUtils.lerp(slider.y,goal,1-Math.exp(-dt/22));
+        if(Math.abs(goal-slider.y)<.005)slider.y=goal;
+        if(slider.y!==goal||(!heldSwitch&&now<switchUntil))moving=true;
+      }
       ground.visible=pose.pitch>.02&&pose.spread<.05;
       ground.material.opacity=clamp(pose.pitch*1.25,0,.64);
       for(const [key,state] of presses){
@@ -300,20 +322,31 @@
           key.material=normal(key);presses.delete(key);
         }else if(Math.abs(goal-state.value)>.005||!state.held)moving=true;
       }
-      // Fit the projected case at each angle, including portrait viewports.
+      // Fit the projected case or individual switch, including portrait viewports.
       const {yaw,pitch,x,y,z,zoom,spread}=pose;
       const direction=new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
       const right=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
       const up=new T.Vector3().crossVectors(direction,right);
-      const fov=Math.tan(camera.fov*Math.PI/360);
+      // Near a straight rear view, move back with a longer lens so the
+      // receding USB wall doesn't make the square ends appear tapered.
+      const rearView=closeUp?0:T.MathUtils.smoothstep(-direction.z,.94,.999);
+      const baseFov=Math.tan(camera.fov*Math.PI/360);
+      // Keep enough perspective to hide the wider front lip behind the base.
+      const rearFit=1.09*Math.max(160/camera.aspect,26+90*spread)/baseFov;
+      camera.zoom=T.MathUtils.lerp(1,(1120*zoom-70)/rearFit,rearView);
+      const fov=baseFov/camera.zoom;
       let distance=0;
-      for(const a of [-160,160])for(const b of [-26-90*spread,23+83*spread])for(const c of [-70,70]){
+      const box=closeUp?[[-7.8,7.8],[-7.9,8],[-7.8,7.8]]:[[-160,160],[-26-90*spread,23+83*spread],[-70,70]];
+      for(const a of box[0])for(const b of box[1])for(const c of box[2]){
         const corner=new T.Vector3(a,b,c);
         const fit=Math.max(Math.abs(corner.dot(right))/camera.aspect,Math.abs(corner.dot(up)))/fov;
         distance=Math.max(distance,fit*1.09+corner.dot(direction));
       }
-      const focus=new T.Vector3(x,y,z);
-      camera.position.copy(focus).addScaledVector(direction,distance/zoom);
+      const focus=new T.Vector3(x,y,z),radius=distance/zoom;
+      camera.near=Math.max(1,radius-400);
+      camera.far=Math.max(4000,radius+400);
+      camera.updateProjectionMatrix();
+      camera.position.copy(focus).addScaledVector(direction,radius);
       camera.lookAt(focus);
       renderer.render(scene,camera);
       if(moving)request();
@@ -323,7 +356,7 @@
       if(!w||!h)return;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
       renderer.setSize(w,h,false);
-      camera.aspect=w/h;camera.updateProjectionMatrix();
+      camera.aspect=w/h;
       request();
     }
     observer=new ResizeObserver(resize);observer.observe(stage);
@@ -364,6 +397,7 @@
       const captions={
         back:'磁吸背板 · 拖动查看底壳',
         layers:'结构示意 · 各层间距已放大',
+        switch:'五脚轴 · 点击试按，拖动旋转，按住空格键持续下压',
         screen:display.visible?'彩屏模拟预览 · 不会写入设备':'模组外观示意 · 拖动旋转'
       };
       hint.textContent=captions[mode]||(tracking?'敲击越多，颜色越暖。关闭热力图或弹窗后清空。':
@@ -377,9 +411,32 @@
       canvas.focus({preventScroll:true});
     });
     function setView(name){
+      const closeUp=name==='switch';
+      const changeScale=closeUp!==model.switchGroup.visible;
       mode=name;
       Object.assign(target,views[name]);
       if(name==='screen')Object.assign(target,{x:moduleCenter.x,y:moduleCenter.y,z:moduleCenter.z});
+      if(changeScale){
+        // Switch instantly between millimetre-scale and full-board framing.
+        Object.assign(pose,target);
+        for(const layer of layers.values())layer.visible=!closeUp;
+        model.switchGroup.visible=closeUp;
+        if(closeUp&&!switchShadow){
+          switchShadow=texture(T,128,128,ctx=>{
+            const shade=ctx.createRadialGradient(64,64,0,64,64,64);
+            shade.addColorStop(0,'#090c20');
+            shade.addColorStop(1,'#090c2000');
+            ctx.fillStyle=shade;ctx.fillRect(0,0,128,128);
+          });
+          disposables.add(switchShadow);
+        }
+        ground.material.map=closeUp?switchShadow:boardShadow;
+        ground.position.y=closeUp?-8.15:-29;
+        ground.scale.set(closeUp ? .067 : 1,closeUp ? .134 : 1,1);
+        heldSwitch=false;switchUntil=0;
+        model.slider.position.y=0;
+      }
+      if(closeUp)canvas.focus({preventScroll:true});
       pose.yaw-=Math.round((pose.yaw-target.yaw)/(2*Math.PI))*2*Math.PI;
       for(const button of viewButtons)button.setAttribute('aria-pressed',String(button.dataset.view===name));
       showHint();request();
@@ -388,7 +445,7 @@
       const [shell,cap,legend,plate]=colors[code];
       materials.shell.color.set(shell);materials.edge.color.set(shell);
       materials.plate.color.set(plate);materials.cap.color.set(cap);
-      materials.switch.color.set(plate);materials.stem.color.set(plate);
+      materials.stem.color.set({silver:'#e3e8f8',graphite:'#81879a',blue:'#8bcfe8',pink:'#ffc0ce'}[code]);
       materials.waist.color.set(shell).multiplyScalar(.67);
       materials.engraving.color.set(shell).multiplyScalar(.28);
       materials.enamel.color.set(shell).multiplyScalar(.43);
@@ -398,10 +455,11 @@
       for(const button of colorButtons)button.setAttribute('aria-pressed',String(button.dataset.color===code));
       request();
     }
-    function zoom(factor){target.zoom=clamp(target.zoom*factor,.55,9);request();}
+    function zoom(factor){target.zoom=clamp(target.zoom*factor,.55,mode==='switch'?3.1:9);request();}
     for(const button of viewButtons)listen(button,'click',()=>setView(button.dataset.view));
     for(const button of colorButtons)listen(button,'click',()=>{
       setColor(button.dataset.color);
+      if(mode==='switch')canvas.focus({preventScroll:true});
       try{localStorage.setItem('rainy-3d-color',button.dataset.color);}catch{/* Optional preference. */}
     });
     listen($('in'),'click',()=>zoom(1.22));
@@ -435,16 +493,24 @@
       request();
     }
     function liftAll(){
+      heldSwitch=false;
       for(const state of presses.values())state.held=false;
       request();
     }
     // Only transient, physical key codes reach the animation. Never capture text or talk to HID.
     listen(dialog,'keydown',event=>{
       if(event.target===select||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key==='Escape')return;
+      if(mode==='switch'){
+        if(event.target===canvas&&event.code==='Space'){
+          event.preventDefault();heldSwitch=true;request();
+        }
+        return;
+      }
       if(event.target===canvas&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
       press(keys.get(event.code),true);
     });
     listen(dialog,'keyup',event=>{
+      if(event.code==='Space'&&heldSwitch){heldSwitch=false;request();}
       const state=presses.get(keys.get(event.code));
       if(state){state.held=false;request();}
     });
@@ -457,6 +523,10 @@
     function hit(event){
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera({x:2*(event.clientX-rect.left)/rect.width-1,y:1-2*(event.clientY-rect.top)/rect.height},camera);
+      if(mode==='switch'){
+        if(ray.intersectObject(model.switchGroup,true).length){switchUntil=performance.now()+160;request();}
+        return;
+      }
       const obj=ray.intersectObjects(hits,false)[0]?.object;
       if(obj===model.bezel)setView('screen');
       else if(obj)press(obj,false);
@@ -486,7 +556,7 @@
       prev.x=x;prev.y=y;
     });
     listen(canvas,'pointerup',event=>{
-      if(pointers.delete(event.pointerId)&&!moved&&pose.pitch>0)hit(event);
+      if(pointers.delete(event.pointerId)&&!moved&&(mode==='switch'||pose.pitch>0))hit(event);
     });
     listen(canvas,'lostpointercapture',event=>pointers.delete(event.pointerId));
 
