@@ -293,6 +293,62 @@ html[lang=ko] :is(.sidebar, .workspace) {word-break: keep-all; overflow-wrap: an
 #info-status {margin-top: 26px; font-size: .81rem; line-height: 1.55; text-align: center; color: var(--muted);}
 html[data-theme=dark] #info-status:not([data-error=true]) {color: #e2e2f1;}
 
+/* Keep the entry and loading state usable before the optional viewer arrives. */
+#info-3d {
+  position: absolute;
+  inset: 14px auto auto 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: var(--accent);
+  border: 1px solid #ffffff65;
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  box-shadow: 0 3px 9px #26204714, inset 0 1px #ffffff38;
+  backdrop-filter: blur(9px);
+}
+#info-3d:hover {color: white; background: var(--violet);}
+#info-3d svg, #keyboard-viewer svg {
+  display: block; width: 18px; height: 18px;
+  stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+html:has(#keyboard-viewer[open]) {overflow: hidden;}
+#keyboard-viewer {
+  width: min(1024px, 95vw);
+  height: min(740px, 92dvh);
+  max-width: none; max-height: none; margin: auto; padding: 0; overflow: hidden;
+  color: var(--ink);
+  border-radius: 22px; border: 1px solid var(--line);
+  box-shadow: 0 30px 90px #10112654;
+  background: radial-gradient(ellipse at 94% 22%, #6eaeff27, transparent 58%),
+              radial-gradient(ellipse at 10% 72%, #e880d323, transparent 58%),
+              linear-gradient(155deg, var(--surface), var(--rail));
+}
+#keyboard-viewer[open] {display: flex; flex-direction: column;}
+#keyboard-viewer::backdrop {background: #11122791; backdrop-filter: blur(5px);}
+#keyboard-viewer header {display: flex; align-items: center; justify-content: space-between; padding: 18px 24px 0;}
+#viewer-title {display: flex; align-items: center; gap: 9px; font-size: 1.22rem; letter-spacing: -.02em;}
+#viewer-title span {font-size: .73rem; color: white; padding: 3px 7px; background: var(--violet); border-radius: 7px; letter-spacing: .04em;}
+#keyboard-viewer header button {padding: 9px; background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink);}
+#keyboard-viewer header button:hover {color: var(--accent);}
+#viewer-notice:not([hidden]) {flex: 1; display: grid; place-content: center; justify-items: center; padding: 24px; gap: 16px; color: var(--muted); text-align: center;}
+#viewer-retry {background: var(--violet); color: #fff;}
+#viewer-notice:has(#viewer-retry[hidden])::before {
+  content: ""; width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid var(--track); border-top-color: var(--accent);
+  animation: viewer-turn .8s linear infinite;
+}
+@keyframes viewer-turn {to {transform: rotate(360deg);}}
+@media (prefers-reduced-motion: reduce) {#viewer-notice::before {animation: none !important;}}
+@media (max-width: 640px) {
+  #info-3d {inset: 9px auto auto 9px; padding: 6px 9px; font-size: .75rem;}
+  #keyboard-viewer {height: min(610px, 94dvh); border-radius: 17px;}
+  #keyboard-viewer header {padding: 12px 14px 0;}
+}
+
 /* Hardware shortcuts echo the actual keys, with no simulated connection state. */
 .info-shortcuts {
   display: grid;

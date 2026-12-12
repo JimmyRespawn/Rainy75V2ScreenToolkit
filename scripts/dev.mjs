@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { root,collectCatalogs } from './catalog.mjs';
 
 const port=Number(process.env.PORT||4173),built=process.argv.includes('--dist'),source=path.join(root,built?'dist':'src');
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.bin':'application/octet-stream','.png':'image/png','.gif':'image/gif'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.bin':'application/octet-stream','.png':'image/png','.gif':'image/gif','.glb':'model/gltf-binary'};
 let cache=null,cacheTime=0;
 async function previewCatalogs(){
   if(process.env.CI)return collectCatalogs();

@@ -70,6 +70,24 @@
     updateActions();
   }
 
+  async function readEntries(signal){
+    const results=await Promise.allSettled(['firmware/official','marketplace'].map(async folder=>{
+      let catalog;
+      if(window.RainyOffline)catalog=window.RainyOffline.catalogs[folder];
+      else{
+        const url=new URL('./'+folder+'/catalog.json',document.baseURI);
+        let response;try{response=await fetch(url,{cache:'no-cache',signal});}catch{throw Error(url.pathname+'：无法请求，请确认使用 localhost 或 HTTPS，并检查本地服务是否启动');}
+        if(!response.ok){let reason='';try{const problem=await response.json();reason=problem.error||'';}catch{}throw Error(url.pathname+'：HTTP '+response.status+(reason?' · '+reason:''));}
+        catalog=await response.json();
+      }
+      if(catalog?.schemaVersion!==1||!Array.isArray(catalog.entries))throw Error(window.RainyOffline?'离线目录格式不支持':'目录格式不支持');
+      return catalog.entries.map(entry=>validate(entry,folder)).filter(Boolean);
+    }));
+    const entries=results.flatMap(result=>result.status==='fulfilled'?result.value:[]);
+    const errors=results.filter(result=>result.status==='rejected').map(result=>result.reason.message);
+    return {entries,errors};
+  }
+
   async function load(force=false){
     if(loadingList||loaded&&!force)return;
     $('error-details').hidden=true;$('error').textContent='';
@@ -80,17 +98,9 @@
     }
     $('help').hidden=true;
     loadingList=true;$('status').textContent='正在读取主题目录…';updateActions();
-    const folders=['firmware/official','marketplace'];
     try{
-      const results=await Promise.allSettled(folders.map(async folder=>{
-        if(window.RainyOffline){const catalog=window.RainyOffline.catalogs[folder];if(catalog?.schemaVersion!==1||!Array.isArray(catalog.entries))throw Error('离线目录格式不支持');return catalog.entries.map(entry=>validate(entry,folder)).filter(Boolean);}
-        const url=new URL('./'+folder+'/catalog.json',document.baseURI);
-        let response;try{response=await fetch(url,{cache:'no-cache'});}catch{throw Error(url.pathname+'：无法请求，请确认使用 localhost 或 HTTPS，并检查本地服务是否启动');}
-        if(!response.ok){let reason='';try{const problem=await response.json();reason=problem.error||'';}catch{}throw Error(url.pathname+'：HTTP '+response.status+(reason?' · '+reason:''));}
-        const catalog=await response.json();if(catalog.schemaVersion!==1||!Array.isArray(catalog.entries))throw Error('目录格式不支持');
-        return catalog.entries.map(entry=>validate(entry,folder)).filter(Boolean);
-      }));
-      const entries=results.flatMap(result=>result.status==='fulfilled'?result.value:[]),errors=results.filter(result=>result.status==='rejected').map(result=>result.reason.message);render(entries);loaded=errors.length===0;
+      const {entries,errors}=await readEntries();
+      render(entries);loaded=errors.length===0;
       $('error-details').hidden=errors.length===0;$('error').textContent=errors.join('\n');
       if(entries.length){
         $('status').textContent=entries.some(entry=>entry.preview.animation)?'点击“播放预览”查看主题动画。':'';
@@ -117,5 +127,9 @@
   $('close').onclick=close;$('refresh').onclick=()=>load(true);$('confirm').onchange=updateActions;
   $('apply').onclick=()=>{try{window.RainyFirmwareSource.applyCatalog(token,$('confirm').checked);token=null;close();window.RainyTabs.select('tab-flash');document.getElementById('flash-review-title').focus();}catch(error){$('status').textContent=error.message;}};
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',cleanup);
-  window.RainyCatalog={validate,open};window.RainyConnection.subscribe(updateActions);updateActions();
+  async function previews(signal){
+    const {entries}=await readEntries(signal);
+    return entries.map(entry=>({name:entry.name,hash:entry.sha256,cover:asset(entry.preview.cover)}));
+  }
+  window.RainyCatalog={validate,open,previews};window.RainyConnection.subscribe(updateActions);updateActions();
 })();

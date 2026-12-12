@@ -31,6 +31,12 @@ if(bundledScripts.length!==scripts.length)throw Error('Offline scripts were not 
 for(const [,code] of bundledScripts)new vm.Script(code);
 const instructions=`RainyMurphy 离线版\r\n\r\n1. 完整解压本压缩包。\r\n2. 使用桌面 Chrome / Edge 打开 RainyMurphy.html，无需安装 Node 或启动脚本。\r\n3. 社区主题可直接浏览静态图和动画预览。选用主题时，请选择解压目录中提示的 BIN 文件；网页会核对大小与 SHA-256。\r\n4. 在“固件烧录”页选择要更新的部件，再选主题或对应的 .bin 文件。\r\n5. 确认要安装的内容，按提示连接设备并点击“开始更新”。更新期间保持连接与供电。\r\n\r\n固件为独立文件。请在烧录页选择彩屏、2.4G 接收器或键盘主板，使用对应的 Rainy75 V2 原始应用 BIN。\r\n${local?'此包含私有本地测试主题，请勿作为公开开源发行包上传。\r\n':''}`;
 const files=[{name:'RainyMurphy.html',data:html},{name:'使用说明.txt',data:instructions},{name:'LICENSE',data:await fs.readFile(path.join(root,'LICENSE'))}];
+// file:// blocks fetch() for adjacent files. Keep even the offline model lazy.
+for(const name of ['viewer/viewer.js','viewer/viewer.css','viewer/vendor/three.min.js','viewer/vendor/LICENSE']){
+  files.push({name,data:await fs.readFile(path.join(source,name))});
+}
+const model=await fs.readFile(path.join(source,'viewer/rainy75.glb'));
+files.push({name:'viewer/model.js',data:"window.RainyModel='"+model.toString('base64')+"';"});
 for(const name of catalogs.assets.filter(file=>file.endsWith('.bin')))files.push({name,data:await fs.readFile(path.join(root,name))});
 const release=path.resolve(root,'release'),name='RainyMurphy-offline'+(local?'-local':'');
 await fs.mkdir(release,{recursive:true});

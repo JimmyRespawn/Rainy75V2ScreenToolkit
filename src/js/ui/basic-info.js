@@ -4,6 +4,54 @@ const panel=document.getElementById('panel-info');
 const $=id=>document.getElementById('info-'+id);let device=null,busy=false,pending=null,transportFault=false,lightConfig=null,lastBattery=null,profileEpoch=0;
 $('details').onclick=()=>$('details-dialog').showModal();
 $('log').onclick=()=>$('log-dialog').showModal();
+
+// No renderer, model, or catalog requests until the user opens the preview.
+const viewer=document.getElementById('keyboard-viewer');
+const resources=new Map();
+let preview;
+function loadPreviewFile(file){
+ if(resources.has(file))return resources.get(file);
+ const request=new Promise((resolve,reject)=>{
+   const css=file.endsWith('.css'),node=document.createElement(css?'link':'script');
+   if(css){node.rel='stylesheet';node.href='./viewer/'+file;}
+   else node.src='./viewer/'+file;
+   node.onload=()=>resolve();
+   node.onerror=()=>{resources.delete(file);node.remove();reject(new Error(file));};
+   document.head.append(node);
+ });
+ resources.set(file,request);
+ return request;
+}
+async function showPreview(){
+ preview?.abort();
+ const session=preview=new AbortController();
+ const notice=document.getElementById('viewer-notice'),status=document.getElementById('viewer-status');
+ const content=document.getElementById('viewer-content'),retry=document.getElementById('viewer-retry');
+ function fail(message){
+   if(session.signal.aborted)return;
+   session.abort();
+   content.hidden=true;notice.hidden=false;status.textContent=message;retry.hidden=false;
+ }
+ content.hidden=true;notice.hidden=false;retry.hidden=true;
+ status.textContent='正在加载 3D 键盘…';
+ if(!viewer.open)viewer.showModal();
+ try{
+   const offline=window.RainyOffline&&location.protocol==='file:';
+   const model=offline?loadPreviewFile('model.js').then(()=>Uint8Array.from(atob(window.RainyModel),v=>v.charCodeAt(0)).buffer):
+     fetch('./viewer/rainy75.glb',{signal:session.signal}).then(response=>{
+       if(!response.ok)throw new Error('Model '+response.status);
+       return response.arrayBuffer();
+     });
+   const [bytes]=await Promise.all([model,loadPreviewFile('viewer.css'),loadPreviewFile('vendor/three.min.js'),loadPreviewFile('viewer.js')]);
+   if(session.signal.aborted||!viewer.open)return;
+   content.hidden=false;notice.hidden=true;
+   window.RainyViewer.mount(viewer,bytes,session.signal,fail);
+ }catch{fail('3D 模型加载失败，请重试。');}
+}
+$('3d').onclick=showPreview;
+document.getElementById('viewer-retry').onclick=showPreview;
+viewer.addEventListener('close',()=>{if(!viewer.open)preview?.abort();});
+
 function message(text,error=false){
  $('status').textContent=text;
  $('status').setAttribute('data-error',String(error));
