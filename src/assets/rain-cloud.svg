@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 148" fill="none">
+  <defs>
+    <radialGradient id="puff" cx=".32" cy=".18" r=".86">
+      <stop stop-color="#fff"/>
+      <stop offset=".35" stop-color="#f8f6ff"/>
+      <stop offset=".69" stop-color="#d7d6f0"/>
+      <stop offset=".9" stop-color="#b4afd8"/>
+      <stop offset="1" stop-color="#9d9ac9"/>
+    </radialGradient>
+    <radialGradient id="edge" cx=".9" cy=".78" r=".7">
+      <stop stop-color="#ffc2d9"/>
+      <stop offset="1" stop-color="#ffbad5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#b3ffff"/><stop offset=".4" stop-color="#46dcff"/><stop offset="1" stop-color="#3980e5"/>
+    </linearGradient>
+    <linearGradient id="pink" x2=".7" y2="1">
+      <stop stop-color="#ffe1ed"/><stop offset=".4" stop-color="#fa9ac9"/><stop offset="1" stop-color="#cc51c7"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".7" y2=".9">
+      <stop stop-color="#fff0a8"/><stop offset=".5" stop-color="#ffb04e"/><stop offset="1" stop-color="#ff7036"/>
+    </linearGradient>
+    <filter id="blend" x="-60%" y="-60%" width="220%" height="230%">
+      <feGaussianBlur stdDeviation="3.8"/>
+    </filter>
+    <path id="star" d="M0-8C1-2 2-1 7 0 2 1 1 2 0 8-1 2-2 1-7 0-2-1-1-2 0-8"/>
+    <path id="cloud" d="M50 88a23 23 0 0 1 2-46q3 0 6 .7A35 35 0 0 1 125 47a21 21 0 1 1 2 41Z"/>
+    <clipPath id="clip"><use href="#cloud"/></clipPath>
+    <g id="droplet">
+      <path d="M0-14C-3-8-7-2-7 2a7 7 0 1 0 14 0c0-4-4-10-7-16Z"/>
+      <path d="M-2-3q-3 6 0 7" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+    </g>
+  </defs>
+  <use href="#star" fill="#ffe1a5" transform="translate(35 28) scale(.92)"/>
+  <use href="#star" fill="#f5efff" transform="translate(143 17) scale(.6)"/>
+  <use href="#star" fill="#f9e4ff" transform="translate(148 108)"/>
+  <use href="#star" fill="#b3e7ff" transform="translate(16 92) scale(.6)"/>
+  <circle cx="57" cy="13" r="2.5" fill="url(#pink)"/>
+  <circle cx="160" cy="48" r="4" fill="url(#sky)"/>
+  <circle cx="25" cy="127" r="2" fill="#c0b6fb"/>
+  <circle cx="113" cy="134" r="2.6" fill="url(#gold)"/>
+  <g transform="rotate(-9 90 65)">
+    <use href="#cloud" fill="url(#puff)"/>
+    <g clip-path="url(#clip)">
+      <g filter="url(#blend)">
+        <ellipse cx="93" cy="56" rx="39" ry="35" fill="#918eb7"/>
+        <circle cx="91" cy="50" r="35" fill="url(#puff)"/>
+        <circle cx="50" cy="65" r="25" fill="url(#puff)"/>
+        <circle cx="126" cy="67" r="23" fill="url(#puff)"/>
+        <ellipse cx="88" cy="73" rx="35" ry="21" fill="url(#puff)"/>
+        <path d="M30 83q50 10 112 0" stroke="#9996c9" stroke-width="8"/>
+      </g>
+      <use href="#cloud" fill="url(#edge)" opacity=".7"/>
+      <path d="M31 64q2-17 22-17m12-7q9-22 35-18" stroke="white" opacity=".7" stroke-width="4" stroke-linecap="round" filter="url(#blend)"/>
+    </g>
+    <use href="#cloud" stroke="white" stroke-width="1.2" opacity=".32"/>
+  </g>
+  <use href="#droplet" fill="url(#sky)" transform="translate(52 114) rotate(26)"/>
+  <use href="#droplet" fill="url(#pink)" transform="translate(78 127) rotate(26) scale(1.15)"/>
+  <use href="#droplet" fill="url(#gold)" transform="translate(111 106) rotate(26) scale(.85)"/>
+</svg>

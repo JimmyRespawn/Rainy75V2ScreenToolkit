@@ -7,7 +7,24 @@ import { root,collectCatalogs } from './catalog.mjs';
 const port=Number(process.env.PORT||4173),built=process.argv.includes('--dist'),source=path.join(root,built?'dist':'src');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json; charset=utf-8','.bin':'application/octet-stream','.png':'image/png','.gif':'image/gif'};
 let cache=null,cacheTime=0;
-async function localCatalogs(){if(!cache||Date.now()-cacheTime>1000){cacheTime=Date.now();cache=collectCatalogs({includeLocal:!process.env.CI}).catch(error=>{cache=null;throw error;});}return cache;}
+async function previewCatalogs(){
+  if(process.env.CI)return collectCatalogs();
+  try{return await collectCatalogs({includeLocal:true});}
+  catch(error){
+    if(error.code!=='ENOENT')throw error;
+    // An optional local theme may have been moved. Never relax public validation.
+    const catalogs=await collectCatalogs();
+    console.warn('Local theme asset not found, previewing public catalogs only:',error.path);
+    return catalogs;
+  }
+}
+async function localCatalogs(){
+  if(!cache||Date.now()-cacheTime>1000){
+    cacheTime=Date.now();
+    cache=previewCatalogs().catch(error=>{cache=null;throw error;});
+  }
+  return cache;
+}
 const server=http.createServer(async(request,response)=>{
   try{
     if(!['GET','HEAD'].includes(request.method)){response.writeHead(405);response.end();return;}

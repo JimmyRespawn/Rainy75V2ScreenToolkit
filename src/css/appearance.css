@@ -310,17 +310,13 @@ html[data-theme=dark] #catalog-confirmation .flash-disclosure {--flash-muted: va
 }
 
 html[data-theme=dark] #panel-info {
-  --info-page: var(--dark-panel);
   --info-surface: var(--dark-surface);
   --info-field: var(--dark-field);
   --info-line: var(--dark-line);
-  --info-control: var(--dark-control-line);
   --info-ink: var(--dark-text);
   --info-muted: var(--dark-muted);
   --info-accent: var(--dark-accent);
-  --info-switch-on-thumb: var(--dark-action-ink);
   --info-good: var(--dark-good);
-  --info-good-bg: var(--dark-good-bg);
   --info-warning: var(--dark-warn);
   --info-warning-bg: var(--dark-warn-bg);
   --info-preview-bg: #191b21;

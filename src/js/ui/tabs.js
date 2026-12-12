@@ -2,7 +2,7 @@
   'use strict';
   const tabList=document.getElementById('tool-tabs');
   const tabs=Array.from(document.querySelectorAll('#tool-tabs [role="tab"]'));
-  const compact=window.matchMedia('(max-width: 760px)');
+  const compact=window.matchMedia('(max-width: 640px)');
   function updateOrientation(){
     tabList.setAttribute('aria-orientation',compact.matches?'horizontal':'vertical');
   }

@@ -297,8 +297,8 @@
   };
   const entries=Object.entries(dictionary).sort((a,b)=>b[0].length-a[0].length);
   const pattern=new RegExp(entries.map(([key])=>key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
-  const dictionaries={en:dictionary,ja:window.RainyTranslationsJa,'zh-Hant':window.RainyTranslationsZhHant};
-  const documentLanguages={zh:'zh-CN','zh-Hant':'zh-Hant',en:'en',ja:'ja'};
+  const dictionaries={en:dictionary,ja:window.RainyTranslationsJa,'zh-Hant':window.RainyTranslationsZhHant,ko:window.RainyTranslationsKo};
+  const documentLanguages={zh:'zh-CN','zh-Hant':'zh-Hant',en:'en',ja:'ja',ko:'ko'};
   const normalizePreference=value=>Object.hasOwn(documentLanguages,value)?value:'auto';
   const originals=new WeakMap(),attributes=new WeakMap();
   let preference='auto',language;
@@ -310,7 +310,7 @@
       try{
         const locale=new Intl.Locale(tag);
         if(locale.language==='zh')return locale.maximize().script==='Hant'?'zh-Hant':'zh';
-        if(locale.language==='en'||locale.language==='ja')return locale.language;
+        if(Object.hasOwn(documentLanguages,locale.language))return locale.language;
       }catch{}
     }
     return 'en';

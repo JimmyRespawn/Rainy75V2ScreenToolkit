@@ -21,6 +21,28 @@ test('private catalogs never enter the public collection and previews use the sc
   const gif=Buffer.alloc(10);gif.write('GIF89a');gif.writeUInt16LE(320,6);gif.writeUInt16LE(172,8);assert.doesNotThrow(()=>validatePreviewBytes(gif,'gif'));gif.writeUInt16LE(320,8);assert.throws(()=>validatePreviewBytes(gif,'gif'));
 });
 
+test('browsing themes from the sidebar preserves the chosen target and pending local file',async()=>{
+  const {ctx,get}=await createHarness();
+  ctx.location={protocol:'file:',hostname:'',origin:'null'};
+  vm.runInContext(await fs.readFile(new URL('../src/js/ui/theme-browser.js',import.meta.url),'utf8'),ctx);
+  const source=ctx.RainyFirmwareSource;
+  source.selectTarget('kbd');
+  await get('sidebar-themes').onclick();
+  assert.equal(get('catalog-dialog').open,true);
+  get('catalog-close').onclick();
+  assert.equal(source.getTarget(),'kbd');
+  source.selectTarget('ips');
+  source.selectSource('custom');
+  const bytes=syntheticBin();
+  get('fw-file').files=[{name:'screen.bin',size:bytes.length,arrayBuffer:async()=>bytes.buffer}];
+  await get('fw-file').onchange();
+  assert.equal(source.isAwaitingConfirmation(),true);
+  await get('sidebar-themes').onclick();
+  get('catalog-close').onclick();
+  assert.equal(source.getSource(),'custom');
+  assert.equal(source.isAwaitingConfirmation(),true);
+});
+
 test('file URLs show local-server instructions without attempting catalog requests',async()=>{
   const {ctx,get}=await createHarness();let requests=0;
   ctx.location={protocol:'file:',hostname:'',origin:'null'};ctx.fetch=async()=>{requests++;throw Error('File requests should not occur');};

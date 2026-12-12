@@ -55,6 +55,7 @@
     $('source-community').disabled=locked||!allowsThemes;
     $('source-custom').disabled=locked||!allowsThemes;
     document.getElementById('themes-open').disabled=locked;
+    document.getElementById('sidebar-themes').disabled=locked;
 
     $('title').textContent=file.hint;
     $('risk').textContent=file.risk;

@@ -33,15 +33,28 @@ test('firmware is absent until explicit selection; invalid files preserve the ac
 test('shared USB connection, serialized tools, flashing handoff and receiver switching',async()=>{
   const {ctx,get,state,selectBin,hidEvents}=await createHarness(),usb=new FakeDevice(),receiver=new FakeDevice(0x3071);state.authorized=[usb];
   assert.equal(state.choices,0);assert.equal(usb.opens,0);await ctx.RainyConnection.connect();assert.equal(usb.opens,1);assert.equal(get('info-battery').textContent,'98%');assert.equal(get('btnStart').disabled,true);
+  assert.equal(get('info-fill').style.strokeDashoffset,'2');
   ctx.RainyTabs.select('tab-animation');await until(()=>ctx.RainyScreenManager.hasFiles()&&!ctx.RainyConnection.isBusy());assert.equal(usb.closes,0);assert.equal(state.choices,0);
   await get('info-light').onclick();assert.equal(usb.light[0]&1,1);assert.equal(usb.maxInflight,1);
   let release;const job=ctx.RainyConnection.run('exclusive',()=>new Promise(resolve=>release=resolve));await assert.rejects(ctx.RainyConnection.run('overlap',async()=>{}));release();await job;
   await selectBin();assert.equal(get('btnStart').disabled,false);await ctx.start();assert.equal(state.flashes,1);assert.equal(usb.opens,2);assert.equal(usb.closes,1);assert.equal(ctx.RainyConnection.getDevice(),usb);
   state.flashMode='pending';await ctx.start();assert.equal(get('btnStart').disabled,false);assert.equal(get('connection-connect').disabled,true);state.flashMode='success';await ctx.start();assert.equal(ctx.RainyConnection.getDevice(),usb);
-  await ctx.RainyConnection.disconnect();state.authorized=[receiver];await ctx.RainyConnection.connect();assert.equal(ctx.RainyConnection.getState().mode,'wireless');assert.equal(ctx.RainyScreenManager.isConnected(),false);
+  await ctx.RainyConnection.disconnect();
+  assert.equal(get('info-fill').style.strokeDashoffset,'100');
+  assert.equal(get('info-battery').textContent,'—');
+  state.authorized=[receiver];await ctx.RainyConnection.connect();assert.equal(ctx.RainyConnection.getState().mode,'wireless');assert.equal(ctx.RainyScreenManager.isConnected(),false);
   state.chooser=[];const count=state.flashes;await ctx.start();assert.equal(state.flashes,count);assert.equal(ctx.RainyConnection.getDevice(),receiver);
   state.chooser=[usb];state.authorized=[usb];await ctx.start();assert.equal(state.lastFilters[0].productId,0x3075);assert.equal(ctx.RainyConnection.getDevice(),usb);
   usb.silent=true;const refresh=ctx.RainyBasicInfo.refresh();await new Promise(resolve=>setTimeout(resolve,0));hidEvents.get('disconnect')({device:usb});await refresh;assert.equal(ctx.RainyConnection.getDevice(),null);assert.equal(ctx.RainyConnection.isBusy(),false);
+});
+
+test('device details and log are available independently of a device connection',async()=>{
+  const {get}=await createHarness();
+  for(const id of ['info-details','info-log']){
+    get(id).onclick();
+    assert.equal(get(id+'-dialog').open,true);
+    get(id+'-dialog').close();
+  }
 });
 
 test('the device info shortcut manual opens and filters without a device connection',async()=>{

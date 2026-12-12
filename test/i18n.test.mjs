@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import vm from 'node:vm';
-const scripts=await Promise.all(['locales/ja','locales/zh-Hant','i18n'].map(file=>
+const scripts=await Promise.all(['locales/ja','locales/zh-Hant','locales/ko','i18n'].map(file=>
   fs.readFile(new URL('../src/js/ui/'+file+'.js',import.meta.url),'utf8')
 ));
 function harness(browserLanguage='en-US',saved=null){
@@ -33,8 +33,34 @@ test('automatic selection follows supported browser languages and Chinese script
     assert.equal(harness(locale).root.lang,'zh-CN',locale);
   }
   assert.equal(harness('ja-JP').root.lang,'ja');
+  assert.equal(harness('ko-KR').root.lang,'ko');
+  assert.equal(harness(['fr-FR','ko-KR','en-US']).root.lang,'ko');
   assert.equal(harness(['fr-FR','ja-JP','en-US']).root.lang,'ja');
   assert.equal(harness(['en-US','ja-JP']).root.lang,'en');
+});
+
+test('Korean translates the interface, manual search and live messages',()=>{
+  const h=harness('en-US','ko');
+  assert.equal(h.root.lang,'ko');
+  assert.equal(h.text.nodeValue,'기본 정보');
+  assert.equal(h.label.attrs['aria-label'],'키보드 RGB 조명');
+  const {translate}=h.context.RainyI18n;
+  assert.equal(translate('搜索功能或说明'),'기능 또는 설명 검색');
+  assert.equal(translate('选择要更新的部件'),'업데이트할 부품 선택');
+  assert.equal(translate('正在读取屏幕上的壁纸…'),'화면의 배경화면을 읽는 중…');
+  assert.equal(translate('已选设备：Rainy75 V2'),'선택한 기기: Rainy75 V2');
+
+  h.text.nodeValue='正在连接设备…';
+  h.mutate();
+  assert.equal(h.text.nodeValue,'기기에 연결 중…');
+  h.select.value='zh';
+  h.select.onchange();
+  assert.equal(h.text.nodeValue,'正在连接设备…');
+  h.select.value='ko';
+  h.select.onchange();
+  assert.equal(h.stored.value,'ko');
+  assert.equal(h.text.nodeValue,'기기에 연결 중…');
+  assert.equal(h.fileName.nodeValue,'键盘主板固件.bin');
 });
 
 test('Japanese and Traditional Chinese localize live text while preserving file names and manual preferences',()=>{

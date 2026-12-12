@@ -100,8 +100,20 @@
     }finally{loadingList=false;updateActions();}
   }
 
-  function open(){if(!window.RainyConnection.isBusy()&&!window.RainyFirmwareSource.isLoading()){window.RainyFirmwareSource.selectTarget('ips');window.RainyFirmwareSource.selectSource('community');}if(!dialog.open)dialog.showModal();return load();}
-  document.getElementById('themes-open').onclick=()=>open();
+  function browse(){
+    if(!dialog.open)dialog.showModal();
+    return load();
+  }
+  function open(){
+    if(!window.RainyConnection.isBusy()&&!window.RainyFirmwareSource.isLoading()){
+      window.RainyFirmwareSource.selectTarget('ips');
+      window.RainyFirmwareSource.selectSource('community');
+    }
+    return browse();
+  }
+  document.getElementById('themes-open').onclick=open;
+  // Browsing from the sidebar must leave an existing firmware selection intact.
+  document.getElementById('sidebar-themes').onclick=browse;
   $('close').onclick=close;$('refresh').onclick=()=>load(true);$('confirm').onchange=updateActions;
   $('apply').onclick=()=>{try{window.RainyFirmwareSource.applyCatalog(token,$('confirm').checked);token=null;close();window.RainyTabs.select('tab-flash');document.getElementById('flash-review-title').focus();}catch(error){$('status').textContent=error.message;}};
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('close',cleanup);

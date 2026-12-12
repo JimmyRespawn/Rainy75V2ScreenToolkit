@@ -21,10 +21,15 @@ window.addEventListener('rainy:tab-change',event=>{if(event.detail.panelId==='pa
 function showManual(open){
  manual.hidden=!open;
  manualButton.setAttribute('aria-expanded',String(open));
- if(open)filterManual();
+ if(open){
+   filterManual();
+   manualSearch.focus();
+ }
 }
 manualButton.onclick=()=>showManual(manual.hidden);
 const $=id=>document.getElementById('info-'+id);let device=null,busy=false,pending=null,transportFault=false,lightConfig=null,lastBattery=null,profileEpoch=0;
+$('details').onclick=()=>$('details-dialog').showModal();
+$('log').onclick=()=>$('log-dialog').showModal();
 function message(text,error=false){
  $('status').textContent=text;
  $('status').setAttribute('data-error',String(error));
@@ -34,7 +39,7 @@ function update(){const sharedBusy=!!window.RainyConnection?.isBusy();panel.setA
 function clear(){
  panel.setAttribute('data-battery-read','false');
  $('battery').textContent='—';
- $('fill').style.width='0%';
+ $('fill').style.strokeDashoffset='100';
  $('charge').textContent='未读取';
  $('charge').setAttribute('data-charge','unknown');
  $('runtime').textContent='等待读取';
@@ -114,7 +119,7 @@ async function read(){
  if(device!==current)return;
  lastBattery=result;
  panel.setAttribute('data-battery-read','true');
- $('fill').style.width=result.percent+'%';
+ $('fill').style.strokeDashoffset=String(100-result.percent);
  $('battery').textContent=result.percent+'%';
  $('charge').textContent=({0:'未充电',1:'已充满',2:'正在充电'})[result.charge]??'未知状态（'+result.charge+'）';
  $('charge').setAttribute('data-charge',({0:'unplugged',1:'charged',2:'charging'})[result.charge]??'unknown');
@@ -149,8 +154,8 @@ $('refresh').onclick=()=>task(read);$('light').onclick=()=>{if(!device||busy||tr
 window.RainyBasicInfo={isConnected:()=>!!device,refresh:()=>task(read),hasFault:()=>transportFault};
 window.RainyConnection.subscribe(state=>{
  if(device!==state.device){pending?.reject(Error('连接已切换'));if(device)device.removeEventListener('inputreport',receive);device=state.device;transportFault=false;profileEpoch=0;lightConfig=null;lastBattery=null;clear();
- if(device){device.addEventListener('inputreport',receive);$('mode').textContent=device.productId===0x3071?'2.4G 接收器 · 已连接':'USB 有线 · 已连接';$('name').textContent=device.productName||'Rainy75 V2';$('id').textContent='VID '+device.vendorId.toString(16).toUpperCase()+' / PID '+device.productId.toString(16).toUpperCase();message('已连接，正在准备读取设备信息。');}
- else{$('mode').textContent='未连接设备';$('name').textContent='未连接';$('id').textContent='—';message('连接后会自动读取设备状态。');}
+ if(device){device.addEventListener('inputreport',receive);$('name').textContent=device.productName||'Rainy75 V2';$('id').textContent='VID '+device.vendorId.toString(16).toUpperCase()+' / PID '+device.productId.toString(16).toUpperCase();message('已连接，正在准备读取设备信息。');}
+ else{$('name').textContent='未连接';$('id').textContent='—';message('连接后会自动读取设备状态。');}
  }update();
 });
 update();

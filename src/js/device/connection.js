@@ -19,6 +19,7 @@ function snapshot(){return {device,mode:device?.productId===0x3071?'wireless':de
 function render(){
  const state=snapshot(),busy=state.busy||firmwareLoading(),connected=!!device;
  $('bar').setAttribute('data-connected',String(connected));$('bar').setAttribute('data-error',String(!!fault));
+ $('note').hidden=!!navigator.hid&&!fault&&!flashing&&!pendingFlash&&!recoveryNote&&state.mode!=='wireless';
  $('connect').hidden=connected&&!fault;$('connect').disabled=busy||!navigator.hid;$('connect').textContent=fault?'重新连接':'连接设备';
  $('change').hidden=!connected;$('change').disabled=busy;$('change').textContent=state.mode==='wireless'?'切换 USB':'更换设备';
  $('disconnect').hidden=!connected;$('disconnect').disabled=busy;
