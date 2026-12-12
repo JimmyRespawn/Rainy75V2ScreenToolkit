@@ -39,6 +39,17 @@ test('automatic selection follows supported browser languages and Chinese script
   assert.equal(harness(['en-US','ja-JP']).root.lang,'en');
 });
 
+test('manual star actions and feedback are localized without changing the key names',()=>{
+  for(const locale of ['en','ko','ja','zh-Hant']){
+    const {translate}=harness('en',locale).context.RainyI18n;
+    for(const message of ['添加星标','取消星标','已置顶','已移除星标']){
+      const text=translate(message+' Fn + PgUp');
+      assert.notEqual(text,message+' Fn + PgUp',locale);
+      assert(text.endsWith(' Fn + PgUp'));
+    }
+  }
+});
+
 test('Korean translates the interface, manual search and live messages',()=>{
   const h=harness('en-US','ko');
   assert.equal(h.root.lang,'ko');

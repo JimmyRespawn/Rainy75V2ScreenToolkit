@@ -1,0 +1,251 @@
+/* Only the shortcut list scrolls. Keep the page behind the dialog in place. */
+html:has(#keyboard-manual[open]) {overflow: hidden;}
+
+#keyboard-manual {
+  --manual-space: 24px;
+  --manual-rule: #28284d14;
+  --manual-field: #fff;
+  --manual-star: #bb7107;
+  --key-top: #fff;
+  --key-base: #e9ebf5;
+  --key-edge: #c8ccdc;
+  margin: auto;
+  padding: 0;
+  width: min(740px, calc(100% - 32px));
+  height: min(752px, 88dvh);
+  max-height: calc(100dvh - 24px);
+  max-width: none;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(var(--surface), var(--surface-end)) padding-box, var(--bevel) border-box;
+  color: var(--ink);
+  box-shadow: 0 26px 80px #12132c42, 0 8px 20px #18173913;
+}
+html[data-theme=dark] #keyboard-manual {
+  --manual-rule: #ffffff12;
+  --manual-field: #242532;
+  --manual-star: #ffd16f;
+  --key-top: #505364;
+  --key-base: #3b3d4e;
+  --key-edge: #20222e;
+}
+#keyboard-manual[open] {display: flex; flex-direction: column;}
+#keyboard-manual::backdrop {background: #10112688; backdrop-filter: blur(5px);}
+#keyboard-manual svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.manual-header {
+  flex: none;
+  padding: 22px var(--manual-space) 17px;
+  background: linear-gradient(110deg, #df79ba18, #9180ef14 56%, #5cbfee17);
+  border-bottom: 1px solid var(--manual-rule);
+}
+.manual-heading {display: flex; align-items: center; gap: 16px;}
+.manual-emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 41px;
+  margin: 0 2px 5px 3px;
+  border-radius: 11px;
+  border: 1px solid #ffffff8c;
+  background: linear-gradient(155deg, #fff1fa, #ffbcdc);
+  box-shadow: inset 0 2px #ffffff5c, 0 4px #dd83b1, 0 9px 14px -5px #a842844d;
+  color: #953764;
+  font-size: 1.15rem;
+  font-weight: 750;
+  transform: rotate(-9deg);
+}
+#keyboard-manual-title {font-size: 1.38rem; line-height: 1.3; letter-spacing: -.02em;}
+#keyboard-manual-status {margin-top: 4px; color: var(--muted); font-size: .82rem; line-height: 1.5;}
+.manual-heading form {margin-left: auto;}
+.manual-close, .manual-star {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  color: var(--muted);
+}
+.manual-close {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 2px 4px #24213d0b;
+}
+.manual-close:hover {color: var(--ink); border-color: var(--accent);}
+.manual-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 19px;
+  padding: 0 14px;
+  background: var(--manual-field);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.manual-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--line));
+  box-shadow: 0 0 0 3px #8e81da1c;
+}
+#keyboard-manual-search {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: .9rem;
+}
+#keyboard-manual-search::placeholder {color: var(--muted);}
+#keyboard-manual-count {
+  flex: none;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 38%, transparent) transparent;
+  padding: 6px 0 12px;
+}
+.manual-scroll:focus-visible {outline: 2px solid var(--accent); outline-offset: -3px;}
+#keyboard-manual-rows {list-style: none;}
+.manual-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px var(--manual-space);
+  border-bottom: 1px solid var(--manual-rule);
+}
+.manual-row[hidden] {display: none;}
+.manual-row:last-child {border-bottom: 0;}
+.manual-row:hover {background: #897ae70b;}
+.manual-row:has([aria-pressed=true]) {
+  background: linear-gradient(105deg, #ffb93215, #ffc75508 60%, #ffbf3219);
+}
+.manual-icon {
+  --tone: #8976e6;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: color-mix(in srgb, var(--tone) 75%, var(--ink));
+}
+.manual-icon.display {--tone: #249de2;}
+.manual-icon.media {--tone: #e35e9c;}
+.manual-icon.light {--tone: #ed9622;}
+.manual-icon.connection {--tone: #0bb797;}
+.manual-copy {min-width: 0; line-height: 1.55; overflow-wrap: anywhere;}
+.manual-action {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: .91rem;
+  font-weight: 600;
+}
+.manual-action + .manual-action {margin-top: 4px;}
+.manual-os {
+  flex: none;
+  width: 64px;
+  text-align: center;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: #4ab6ff20;
+  color: color-mix(in srgb, #3499ea 60%, var(--ink));
+  font-size: .7rem;
+  line-height: 1.45;
+}
+.manual-action + .manual-action .manual-os {background: #9e80ef20; color: var(--accent);}
+.manual-note {font-size: .8rem; color: var(--muted); margin-top: 3px;}
+
+.manual-combo {display: flex; align-items: center; gap: 7px; padding-bottom: 2px; white-space: nowrap;}
+.manual-combo kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--key-edge) 65%, var(--line));
+  border-radius: 8px;
+  background: linear-gradient(var(--key-top), var(--key-base));
+  box-shadow: inset 0 1px #ffffff33, 0 2px var(--key-edge), 0 3px 4px #1112320f;
+  font: 600 .81rem/1.35 'Segoe UI', sans-serif;
+}
+.manual-combo .manual-fn {
+  background: var(--violet);
+  color: #fff;
+  border-color: #7774b9;
+  box-shadow: inset 0 1px #ffffff2b, 0 2px #47447d, 0 3px 4px #11123216;
+}
+.manual-plus {color: var(--muted); font-size: .85rem;}
+.manual-star {background: transparent; color: color-mix(in srgb, var(--muted) 75%, transparent);}
+.manual-star:hover, .manual-star:focus-visible {color: var(--manual-star); background: #ffb83c1f;}
+.manual-star[aria-pressed=true] {color: var(--manual-star);}
+#keyboard-manual .manual-star[aria-pressed=true] svg {fill: #ffbd39;}
+#keyboard-manual-empty {margin: 60px auto; text-align: center; font-size: .9rem; color: var(--muted);}
+#keyboard-manual #keyboard-manual-empty svg {width: 32px; height: 32px; margin: 0 auto 12px; color: var(--accent);}
+
+@media (prefers-reduced-motion: no-preference) {
+  .manual-star[aria-pressed=true] svg {animation: star-pop .24s ease-out;}
+  @keyframes star-pop {
+    40% {transform: rotate(-12deg) scale(1.25);}
+  }
+}
+@media (max-width: 580px) {
+  #keyboard-manual {
+    --manual-space: 15px;
+    width: calc(100% - 18px);
+    height: min(90dvh, 810px);
+    border-radius: 17px;
+  }
+  .manual-header {padding-block: 16px 12px;}
+  .manual-heading {gap: 11px;}
+  .manual-emblem {width: 36px; height: 34px; font-size: 1rem;}
+  #keyboard-manual-title {font-size: 1.1rem;}
+  #keyboard-manual-status {font-size: .76rem;}
+  .manual-search {margin-top: 14px; padding: 0 10px;}
+  #keyboard-manual-search {font-size: 1rem;}
+  .manual-row {grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px;}
+  .manual-icon {align-self: start; width: 30px; height: 30px; border-radius: 9px;}
+  .manual-combo {grid-column: 2;}
+  .manual-star {grid-column: 3; grid-row: 1 / 3; width: 40px; height: 40px;}
+  .manual-action {font-size: .86rem;}
+  .manual-os {width: 56px; font-size: .64rem;}
+  .manual-combo kbd {min-width: 30px; min-height: 25px; padding: 2px 6px; font-size: .75rem;}
+}
+@media (max-height: 470px) {
+  .manual-header {padding-block: 10px;}
+  #keyboard-manual-status, .manual-emblem {display: none;}
+  .manual-search {margin-top: 8px;}
+  #keyboard-manual-search {height: 36px;}
+}
+@media (forced-colors: active) {
+  .manual-search:focus-within {outline: 2px solid Highlight;}
+  #keyboard-manual .manual-star[aria-pressed=true] svg {fill: ButtonText;}
+}

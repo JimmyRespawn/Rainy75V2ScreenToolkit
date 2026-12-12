@@ -329,32 +329,6 @@ html[lang="zh-Hant"] body {
   color: var(--info-warning);
 }
 
-#keyboard-manual-search {
-  box-sizing: border-box;
-  width: min(100%, 22rem);
-  padding: 9px 12px;
-  border: 1px solid var(--info-line);
-  border-radius: 8px;
-  background: var(--info-surface);
-  color: var(--info-ink);
-  font: inherit;
-}
-#keyboard-manual-search::placeholder {color: var(--info-muted);}
-#keyboard-manual-search:focus-visible {outline: 2px solid var(--info-accent); outline-offset: 2px;}
-#keyboard-manual-empty {margin: 10px 0 0; color: var(--info-muted); font-size: 13px;}
-.keyboard-manual-table {
-  overflow: auto;
-  max-height: 65vh;
-  margin-top: 12px;
-  border: 1px solid var(--info-line);
-  border-radius: 8px;
-}
-.keyboard-manual table {width: 100%; min-width: 34rem; border-collapse: collapse; font-size: 13px;}
-.keyboard-manual :is(th, td) {padding: 9px 10px; text-align: start; border-bottom: 1px solid var(--info-line);}
-.keyboard-manual tbody tr:last-child > * {border-bottom: 0;}
-.keyboard-manual thead {background: var(--info-field);}
-.keyboard-manual kbd {white-space: nowrap; font-size: inherit;}
-
 .info-visual {
   display: grid;
   place-items: center;

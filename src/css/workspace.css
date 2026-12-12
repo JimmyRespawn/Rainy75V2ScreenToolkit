@@ -363,7 +363,6 @@ html[data-theme=dark] #info-status:not([data-error=true]) {color: #e2e2f1;}
   background: #ffffff94;
   stroke-width: 2.2;
 }
-#info-manual[aria-expanded=true] .manual-arrow {transform: rotate(90deg);}
 .info-light-controls {
   display: flex;
   align-items: center;
@@ -395,10 +394,6 @@ html[data-theme=dark] #info-status:not([data-error=true]) {color: #e2e2f1;}
 #info-light[aria-checked=true] span {transform: translateX(19px);}
 #info-light:disabled {opacity: .65;}
 #panel-info #info-light:focus-visible {outline-color: #10375a;}
-.keyboard-manual {grid-column: 1 / -1; min-width: 0; padding: 0 var(--gutter) var(--gutter);}
-.keyboard-manual thead {position: sticky; top: 0; z-index: 1;}
-.keyboard-manual kbd {font-family: inherit; font-weight: 600;}
-.keyboard-manual tbody tr:hover {background: var(--info-field);}
 
 .info-rail {
   display: flex;

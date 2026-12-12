@@ -34,7 +34,7 @@ export class FakeDevice{
   checksummedReply(data){const sum=data.reduce((a,b)=>(a+b)&65535,0);this.reply([...data,sum&255,sum>>>8,237]);}
 }
 
-export async function createHarness(){
+export async function createHarness({localStorage}={}){
   const elements=new Map(),events=new Map(),hidEvents=new Map();
   function element(tag='div'){
     const el={tag,style:{},attrs:{},children:[],handlers:new Map(),disabled:false,hidden:false,checked:false,textContent:'',value:'',files:[],setAttribute(key,value){this.attrs[key]=String(value);},getAttribute(key){return this.attrs[key]??null;},toggleAttribute(key,value){if(value)this.attrs[key]='';else delete this.attrs[key];},append(...nodes){for(const node of nodes){this.children.push(node);node.parent=this;}},appendChild(node){this.append(node);},replaceChildren(...nodes){this.children=[];this.append(...nodes);},addEventListener(type,fn){if(!this.handlers.has(type))this.handlers.set(type,[]);this.handlers.get(type).push(fn);},removeEventListener(){},showModal(){this.open=true;},close(){this.open=false;},focus(){},click(){},classList:{toggle(){},add(){},remove(){}}};
@@ -49,7 +49,9 @@ export async function createHarness(){
   const viewport={matches:false,addEventListener(_,notify){this.resize=matches=>{this.matches=matches;notify();};}};
   ctx.matchMedia=()=>viewport;
   ctx.window=ctx;ctx.pick=which=>{if(ctx.FIRMWARE[which])ctx.target=which;};ctx.start=async()=>{state.flashes++;state.written=ctx.RainyFirmwareSource.bytesFor(ctx.FIRMWARE[ctx.target]);if(state.flashMode==='pending'){ctx.pendingFlash=ctx.FIRMWARE[ctx.target];return;}ctx.pendingFlash=null;ctx.RainyConnection.markFlashSuccess();};vm.createContext(ctx);
-  for(const file of ['device/screen-client','device/connection','ui/tabs','ui/animation-manager','ui/basic-info','firmware/bin-validator','firmware/riscv-validator','firmware/source'])vm.runInContext(await fs.readFile(new URL('../../src/js/'+file+'.js',import.meta.url),'utf8'),ctx,{filename:file});
+  ctx.document.createElementNS=(_,tag)=>element(tag);
+  ctx.localStorage=localStorage;
+  for(const file of ['device/screen-client','device/connection','ui/tabs','ui/animation-manager','ui/basic-info','ui/shortcut-manual','firmware/bin-validator','firmware/riscv-validator','firmware/source'])vm.runInContext(await fs.readFile(new URL('../../src/js/'+file+'.js',import.meta.url),'utf8'),ctx,{filename:file});
   async function selectBin(bytes=syntheticBin(),name='test-screen.bin'){
     get('fw-file').files=[{name,size:bytes.length,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)}];await get('fw-file').onchange();get('fw-confirm').checked=true;get('fw-apply').onclick();return bytes;
   }

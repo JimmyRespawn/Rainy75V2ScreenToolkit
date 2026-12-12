@@ -1,32 +1,6 @@
 (function(){
 'use strict';
 const panel=document.getElementById('panel-info');
-const manual=document.getElementById('keyboard-manual');
-const manualButton=document.getElementById('info-manual');
-const manualSearch=document.getElementById('keyboard-manual-search');
-const manualRows=document.getElementById('keyboard-manual-rows');
-const manualEmpty=document.getElementById('keyboard-manual-empty');
-function filterManual(){
- const terms=manualSearch.value.normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
- let hasMatches=false;
- for(const row of manualRows.children){
-   const text=Array.from(row.children).slice(1).map(cell=>cell.textContent).join(' ').normalize('NFKC').toLowerCase();
-   row.hidden=!terms.every(term=>text.includes(term));
-   if(!row.hidden)hasMatches=true;
- }
- manualEmpty.hidden=hasMatches;
-}
-manualSearch.addEventListener('input',filterManual);
-window.addEventListener('rainy:tab-change',event=>{if(event.detail.panelId==='panel-info'&&!manual.hidden)filterManual();});
-function showManual(open){
- manual.hidden=!open;
- manualButton.setAttribute('aria-expanded',String(open));
- if(open){
-   filterManual();
-   manualSearch.focus();
- }
-}
-manualButton.onclick=()=>showManual(manual.hidden);
 const $=id=>document.getElementById('info-'+id);let device=null,busy=false,pending=null,transportFault=false,lightConfig=null,lastBattery=null,profileEpoch=0;
 $('details').onclick=()=>$('details-dialog').showModal();
 $('log').onclick=()=>$('log-dialog').showModal();

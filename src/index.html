@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark"><title>RainyMurphy v1.05</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/themes.css"><link rel="stylesheet" href="./css/appearance.css">
 <link rel="stylesheet" href="./css/workspace.css">
+<link rel="stylesheet" href="./css/shortcut-manual.css">
 <script defer src="./js/ui/appearance.js"></script>
 <script defer src="./js/firmware/flasher.js"></script>
 <script defer src="./js/device/screen-client.js"></script>
@@ -14,6 +15,7 @@
 <script defer src="./js/ui/tabs.js"></script>
 <script defer src="./js/ui/animation-manager.js"></script>
 <script defer src="./js/ui/basic-info.js"></script>
+<script defer src="./js/ui/shortcut-manual.js"></script>
 <script defer src="./js/firmware/bin-validator.js"></script>
 <script defer src="./js/firmware/riscv-validator.js"></script>
 <script defer src="./js/firmware/offline-files.js"></script>
@@ -211,7 +213,7 @@
       <figcaption id="info-status" role="status">连接后会自动读取设备状态。</figcaption>
     </figure>
     <div class="info-shortcuts">
-      <button type="button" class="shortcut-card" id="info-manual" aria-expanded="false" aria-controls="keyboard-manual">
+      <button type="button" class="shortcut-card" id="info-manual" aria-haspopup="dialog" aria-controls="keyboard-manual">
         <span>快捷键说明书</span>
         <img src="./assets/fn-key.svg" width="144" height="144" alt="">
         <svg class="manual-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
@@ -226,55 +228,34 @@
       </div>
     </div>
   </div>
-  <div class="keyboard-manual" id="keyboard-manual" hidden>
-    <input type="search" id="keyboard-manual-search" aria-label="搜索功能或说明" placeholder="搜索功能或说明" autocomplete="off">
-    <p id="keyboard-manual-empty" role="status" hidden>没有匹配的快捷键</p>
-    <div class="keyboard-manual-table" role="region" aria-labelledby="info-manual" tabindex="0">
-      <table>
-        <thead>
-          <tr><th scope="col">组合按键</th><th scope="col">Windows 功能</th><th scope="col">macOS 功能</th><th scope="col">说明</th></tr>
-        </thead>
-        <tbody id="keyboard-manual-rows">
-          <tr><th scope="row"><kbd>FN + F1</kbd></th><td colspan="2">降低屏幕亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F2</kbd></th><td colspan="2">提高屏幕亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F3</kbd></th><td>主页</td><td>调度中心</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F4</kbd></th><td>邮件</td><td>启动台</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F5</kbd></th><td>计算器</td><td>降低键盘背光亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F6</kbd></th><td>播放器</td><td>提高键盘背光亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F7</kbd></th><td colspan="2">上一曲</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F8</kbd></th><td colspan="2">播放／暂停</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F9</kbd></th><td colspan="2">下一曲</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F10</kbd></th><td colspan="2">静音</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F11</kbd></th><td colspan="2">降低音量</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + F12</kbd></th><td colspan="2">提高音量</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + ↑</kbd></th><td colspan="2">提高键盘背光亮度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
-          <tr><th scope="row"><kbd>FN + ↓</kbd></th><td colspan="2">降低键盘背光亮度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
-          <tr><th scope="row"><kbd>FN + ←</kbd></th><td colspan="2">降低背光速度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
-          <tr><th scope="row"><kbd>FN + →</kbd></th><td colspan="2">提高背光速度</td><td>达到极限时，键盘背光闪白三次。</td></tr>
-          <tr><th scope="row"><kbd>FN + |</kbd></th><td colspan="2">切换背光灯效</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + Enter</kbd></th><td colspan="2">切换背光颜色</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + Win-L</kbd></th><td>锁定 Windows 键</td><td>不支持锁定 Windows 键</td><td>锁定时 Windows 键亮白灯，解锁后恢复整体背光。</td></tr>
-          <tr><th scope="row"><kbd>FN + Esc</kbd></th><td colspan="2">复位</td><td>长按 3 秒，键盘背光闪白三次。</td></tr>
-          <tr><th scope="row"><kbd>FN + Delete</kbd></th><td colspan="2">开关键盘背光</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + 1</kbd></th><td colspan="2">蓝牙 1</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + 2</kbd></th><td colspan="2">蓝牙 2</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + 3</kbd></th><td colspan="2">蓝牙 3</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + 4</kbd></th><td colspan="2">2.4G 模式</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + 5</kbd></th><td colspan="2">USB 模式</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + −</kbd></th><td colspan="2">开关 TFT 屏幕／点阵屏</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + +</kbd></th><td colspan="2">切换 TFT 画面／点阵屏灯效</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + }</kbd></th><td colspan="2">提高 TFT 屏幕／点阵屏亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + {</kbd></th><td colspan="2">降低 TFT 屏幕／点阵屏亮度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + PgUp</kbd></th><td colspan="2">提高点阵屏灯效速度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + PgDn</kbd></th><td colspan="2">降低点阵屏灯效速度</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + &gt;</kbd></th><td colspan="2">切换点阵屏颜色</td><td>依次切换红、青、蓝、紫、绿、白和彩色。</td></tr>
-          <tr><th scope="row"><kbd>FN + A / S</kbd></th><td>A 切换到 Windows 模式（默认），A 键闪红三次。</td><td>S 切换到 macOS 模式，S 键闪红三次。</td><td>—</td></tr>
-          <tr><th scope="row"><kbd>FN + Backspace</kbd></th><td colspan="2">显示充电状态</td><td>充电时数字键 1–0 显示绿色波浪，充满后绿灯常亮。</td></tr>
-          <tr><th scope="row"><kbd>FN + H</kbd></th><td colspan="2">回报率（默认 8000 Hz）</td><td>H 键闪三次提示当前档位。白色 1000 Hz，黄色 2000 Hz，橙色 4000 Hz，红色 8000 Hz。仅 USB 和 2.4G 可调，蓝牙固定蓝灯。</td></tr>
-        </tbody>
-      </table>
+  <dialog id="keyboard-manual" aria-labelledby="keyboard-manual-title">
+    <header class="manual-header">
+      <div class="manual-heading">
+        <span class="manual-emblem" aria-hidden="true">Fn</span>
+        <div>
+          <h2 id="keyboard-manual-title">快捷键说明书</h2>
+          <p id="keyboard-manual-status" role="status">点亮星标，常用快捷键会自动置顶。</p>
+        </div>
+        <form method="dialog">
+          <button class="manual-close" aria-label="关闭" title="关闭">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </form>
+      </div>
+      <div class="manual-search">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input type="search" id="keyboard-manual-search" aria-label="搜索功能或说明" placeholder="搜索功能或说明" autocomplete="off" autofocus>
+        <output id="keyboard-manual-count" for="keyboard-manual-search"></output>
+      </div>
+    </header>
+    <div class="manual-scroll" id="keyboard-manual-scroll" tabindex="0" role="region" aria-labelledby="keyboard-manual-title">
+      <ul id="keyboard-manual-rows"></ul>
+      <p id="keyboard-manual-empty" role="status" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M8 10.5h5"/></svg>
+        没有匹配的快捷键
+      </p>
     </div>
-  </div>
+  </dialog>
 
   <aside class="info-rail" aria-labelledby="info-title">
     <header class="rail-heading">

@@ -57,46 +57,67 @@ test('device details and log are available independently of a device connection'
   }
 });
 
-test('the device info shortcut manual opens and filters without a device connection',async()=>{
-  const {ctx,get}=await createHarness();
-  const manual=get('keyboard-manual'),button=get('info-manual');
-  manual.hidden=true;
-  button.onclick();
-  assert.equal(manual.hidden,false);
-  assert.equal(button.getAttribute('aria-expanded'),'true');
-  button.onclick();
-  assert.equal(manual.hidden,true);
-  assert.equal(button.getAttribute('aria-expanded'),'false');
-
-  button.onclick();
-
+test('the manual opens as a dialog and filters real shortcuts, notes and translated text without a device',async()=>{
+  const {get}=await createHarness();
+  const dialog=get('keyboard-manual'),open=get('info-manual');
   const rows=get('keyboard-manual-rows'),search=get('keyboard-manual-search');
-  const makeRow=(...values)=>{
-    const row=ctx.document.createElement('tr');
-    for(const [index,value] of values.entries()){
-      const cell=ctx.document.createElement(index===0?'th':'td');
-      cell.textContent=value;
-      row.append(cell);
-    }
-    return row;
-  };
-  const screen=makeRow('FN + F1','降低屏幕亮度','—');
-  const backlight=makeRow('FN + F5','计算器','降低键盘背光亮度','—');
-  const polling=makeRow('FN + H','回报率','白色 1000 Hz');
-  rows.append(screen,backlight,polling);
+  const visible=()=>rows.children.filter(row=>!row.hidden).map(row=>row.getAttribute('data-key'));
   const filter=value=>{
     search.value=value;
     search.handlers.get('input')[0]();
+    return visible();
   };
-  filter('背光');
-  assert.deepEqual([screen.hidden,backlight.hidden,polling.hidden],[true,false,true]);
-  filter('１０００ hz');
-  assert.deepEqual([screen.hidden,backlight.hidden,polling.hidden],[true,true,false]);
-  filter('没有这个功能');
+  open.onclick();
+  assert.equal(dialog.open,true);
+  assert.equal(visible().length,36);
+  assert.equal(new Set(visible()).size,36);
+  assert.deepEqual(filter('键盘背光 亮度'),['F5','F6','↑','↓']);
+  assert.deepEqual(filter('１０００ hz'),['H']);
+  assert.deepEqual(filter('FN + PgUp'),['PgUp']);
+  assert.deepEqual(filter('没有这个功能'),[]);
   assert.equal(get('keyboard-manual-empty').hidden,false);
-  filter('');
-  assert(rows.children.every(row=>!row.hidden));
+  dialog.close();
+  open.onclick();
+  assert.equal(search.value,'');
+  assert.equal(visible().length,36);
   assert.equal(get('keyboard-manual-empty').hidden,true);
+  rows.children[0].children[1].children[0].children[0].textContent='Decrease screen brightness';
+  assert.deepEqual(filter('screen brightness'),['F1']);
+});
+
+test('manual stars pin newest first, persist across loads and restore the original order when removed',async()=>{
+  const saved=new Map();
+  const storage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+  async function open(localStorage){
+    const {get}=await createHarness({localStorage});
+    get('info-manual').onclick();
+    const rows=get('keyboard-manual-rows');
+    const keys=()=>rows.children.map(row=>row.getAttribute('data-key'));
+    const star=key=>rows.children.find(row=>row.getAttribute('data-key')===key).children.at(-1);
+    return {get,keys,star};
+  }
+  const first=await open(storage);
+  const original=first.keys();
+  const search=first.get('keyboard-manual-search');
+  search.value='蓝牙';
+  search.handlers.get('input')[0]();
+  first.star('3').onclick({detail:1});
+  assert.equal(first.keys()[0],'3');
+  assert.equal(first.star('3').getAttribute('aria-pressed'),'true');
+  // The polling-rate note for Fn + H also mentions Bluetooth.
+  const matches=first.get('keyboard-manual-rows').children.filter(row=>!row.hidden);
+  assert.deepEqual(matches.map(row=>row.getAttribute('data-key')),['3','1','2','H']);
+  first.star('1').onclick({detail:0});
+  const next=await open(storage);
+  assert.deepEqual(next.keys().slice(0,2),['1','3']);
+  next.star('3').onclick({detail:1});
+  assert.equal(next.star('3').getAttribute('aria-pressed'),'false');
+  next.star('1').onclick({detail:1});
+  assert.deepEqual(next.keys(),original);
+  assert.deepEqual((await open(storage)).keys(),original);
+  const blocked=await open({getItem:()=>'{bad json',setItem(){throw Error('storage blocked');}});
+  blocked.star('H').onclick({detail:1});
+  assert.equal(blocked.keys()[0],'H');
 });
 
 test('image checks reject wrong target addresses and over-sized data',async()=>{

@@ -78,33 +78,29 @@ html[data-theme=dark] #catalog-error-details {
   color: var(--dark-error);
 }
 
-html[data-theme=dark] :is(#usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a) {
+html[data-theme=dark] #usb-switch-dialog button {
   background: var(--dark-field);
   color: var(--dark-text);
   border-color: var(--dark-control-line);
 }
 
-html[data-theme=dark] :is(#usb-switch-dialog button, .theme-browser-header button, .theme-actions button, .theme-actions a):hover:not(:disabled) {
+html[data-theme=dark] #usb-switch-dialog button:hover:not(:disabled) {
   background: var(--dark-hover);
   filter: none;
 }
 
-html[data-theme=dark] :is(#catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary) {
+html[data-theme=dark] #usb-switch-dialog .primary {
   background: var(--dark-action);
   color: var(--dark-action-ink);
   border-color: var(--dark-action);
 }
 
-html[data-theme=dark] :is(#catalog-dialog #catalog-apply, #catalog-dialog .theme-select, #usb-switch-dialog .primary):hover:not(:disabled) {
+html[data-theme=dark] #usb-switch-dialog .primary:hover:not(:disabled) {
   background: var(--dark-action-hover);
 }
 
 html[data-theme=dark] :is(button, a, select, input, summary):focus-visible {
   outline-color: var(--dark-accent);
-}
-
-html[data-theme=dark] .theme-confirmation input {
-  accent-color: var(--dark-action);
 }
 
 html[data-theme=dark] #barFill { background: var(--dark-accent); }

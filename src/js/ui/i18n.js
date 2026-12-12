@@ -3,6 +3,11 @@
   // Keep transport messages in their original form. Translate only presentation text.
   const dictionary={
     "快捷键说明书": "Keyboard shortcut guide",
+    "点亮星标，常用快捷键会自动置顶。": "Star a shortcut to pin it to the top.",
+    "添加星标": "Star",
+    "取消星标": "Unstar",
+    "已置顶": "Pinned",
+    "已移除星标": "Unstarred",
     "搜索功能或说明": "Search actions or notes",
     "没有匹配的快捷键": "No matching shortcuts",
     "组合按键": "Shortcut",
