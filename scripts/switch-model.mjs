@@ -2,7 +2,7 @@
 // locating flange sits on top of the keyboard's plate at Y = -1.1.
 export const switchPalette={
   switch:0xe5e7ef, switchBase:0xd4d8e3, switchInset:0x767f98,
-  switchLens:0xb9cce2, stem:0xe3e8f8, brass:0xe2ac61
+  switchLens:0xffffff, stem:0xffffff, brass:0xe2ac61
 };
 
 export function switchParts(T,outline){
@@ -83,7 +83,7 @@ export function switchParts(T,outline){
   const lens=mould([[4.84,.91,.23,-.26],[4.64,1,.24,2.52],[4.26,.8,.18,2.76]],true,2);
   add('switchLens',lens.rotateX(-.38),0,.34,6.98);
   for(const x of [-1.25,0,1.25]){
-    add('switch',new T.BoxGeometry(.17,2.15,.17).rotateX(-.38),x,1.48,7.02);
+    add('switchLens',new T.BoxGeometry(.17,2.15,.17).rotateX(-.38),x,1.48,7.02);
   }
 
   // The entire cruciform and its collar share a single moving mesh.

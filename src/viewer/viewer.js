@@ -11,6 +11,7 @@
     default:home,
     top:{...home,yaw:0,pitch:Math.PI/2-.001,zoom:1},
     back:{...home,yaw:Math.PI,pitch:-1.24,y:-13},
+    power:{...home,yaw:Math.PI,pitch:0,zoom:7.4},
     layers:{...home,yaw:-.46,pitch:.36,spread:1,y:-12,zoom:1},
     switch:{...home,yaw:-2.49,pitch:.32,zoom:1.04},
     screen:{...home,yaw:0,pitch:1.42,zoom:6.2}
@@ -192,9 +193,19 @@
   }
 
   // Optional two-unit modules are constructed only when selected, over the shared tray.
-  function accessories(T,model,cloud){
-    const {screen,materials}=model;
+  function accessories(T,model,cloud,ink,disposables){
+    const {screen,materials,bezel}=model;
     const face=screen.userData.faceOffset;
+    // Match the original 36.5 x 18.3 mm bezel, but bore through the plate.
+    const original=bezel.geometry,outline=new T.Shape();
+    for(let i=0;i<4;i++){
+      outline.absarc(i===0||i===3?16.7:-16.7,i<2?7.6:-7.6,1.55,i*Math.PI/2,(i+1)*Math.PI/2);
+    }
+    const bore=new T.Path();
+    bore.absarc(9,0,7.55,0,-Math.PI*2,true);
+    outline.holes.push(bore);
+    const panel=new T.ExtrudeGeometry(outline,{depth:.59,bevelEnabled:false,curveSegments:48}).rotateX(-Math.PI/2);
+    disposables.add(original);disposables.add(panel);
     const matrix=texture(T,256,256,ctx=>{
       ctx.fillStyle='#10121b';ctx.fillRect(0,0,256,256);
       const rows=[0,102,255,255,126,60,24,0];
@@ -205,17 +216,30 @@
         }
       });
     });
-    const dots=decal(T,screen,matrix,14,14,face);
+    const dots=decal(T,screen,matrix,14,14,face-.085);
     dots.position.x=-9;
     const dial=new T.Group();screen.add(dial);dial.position.set(9,face,0);
-    // The visible annulus is recessed. Even the index mark stays flush with the deck.
-    const groove=new T.Mesh(new T.RingGeometry(6.45,7.74,96).rotateX(-Math.PI/2),materials.gap);
-    groove.position.y=-.075;
-    const lid=new T.Mesh(new T.CylinderGeometry(6.72,7.08,.14,96),materials.shell);
-    lid.position.y=-.09;
-    const notch=new T.Mesh(new T.BoxGeometry(.45,.035,2.65),materials.gap);
-    notch.position.set(0,-.0175,-4.92);
-    dial.add(groove,lid,notch);
+    // Keep the shaft inside the aperture and expose the fluted drum above it.
+    const groove=new T.Mesh(new T.RingGeometry(6.45,7.55,96).rotateX(-Math.PI/2),materials.gap);
+    groove.position.y=-.66;
+    const shaft=new T.Mesh(new T.CylinderGeometry(6.64,6.64,1.26,96),materials.satin);
+    shaft.position.y=-.04;
+    const teeth=72;
+    const drum=new T.CylinderGeometry(7.08,7.08,7.26,teeth*2).toNonIndexed();
+    const points=drum.attributes.position;
+    for(let i=0;i<points.count;i++){
+      const x=points.getX(i),z=points.getZ(i);
+      if(Math.round(Math.atan2(x,z)*teeth/Math.PI)%2)points.setXYZ(i,x*.97,points.getY(i),z*.97);
+    }
+    drum.computeVertexNormals();
+    const grip=new T.Mesh(drum,materials.shell);
+    grip.position.y=4.11;
+    const lid=new T.Mesh(new T.CylinderGeometry(6.72,7.08,.36,144),materials.edge);
+    lid.position.y=7.92;
+    const notch=new T.Mesh(new T.PlaneGeometry(.48,2.55).rotateX(-Math.PI/2),new T.MeshBasicMaterial());
+    notch.material.color=ink.color;
+    notch.position.set(0,8.115,-4.92);
+    dial.add(groove,shaft,grip,lid,notch);
     const engraving=texture(T,640,320,(ctx,w,h)=>{
       ctx.fillStyle='#fff';ctx.font='700 78px "Segoe UI", sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
@@ -224,9 +248,93 @@
     });
     const plate=decal(T,screen,engraving,31,15,face);
     plate.material.color.set('#5e6889');
-    return type=>{
+    return (type,powered)=>{
+      bezel.geometry=type==='matrix'?panel:original;
       dots.visible=dial.visible=type==='matrix';
+      dots.material.color.set(powered?0xffffff:0x171717);
       plate.visible=type==='plate';
+    };
+  }
+
+  // One LED per PCB socket. The chip stays with the PCB during an exploded
+  // view, while the light pipe and diffuse halo travel with the switch.
+  function backlight(T,{keys,layers,materials},disposables){
+    // The loader batches keycaps by width, but the switch instances are
+    // emitted row by row from Escape to ArrowRight.
+    const caps=[...keys.values()].sort((a,b)=>a.position.z-b.position.z||a.position.x-b.position.x);
+    const lens=layers.get(26).children.find(item=>item.material===materials.switchLens);
+    const chips=new T.InstancedMesh(new T.BoxGeometry(3.5,.54,1.65),new T.MeshBasicMaterial(),caps.length);
+    chips.name='RGB LEDs';
+    layers.get(-33).add(chips);
+    const glow=texture(T,128,128,ctx=>{
+      const g=ctx.createRadialGradient(64,64,0,64,64,64);
+      g.addColorStop(0,'#fff');g.addColorStop(.44,'#ffffff9c');g.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+    });
+    const halos=new T.InstancedMesh(new T.PlaneGeometry(23,14).rotateX(-Math.PI/2),
+      new T.MeshBasicMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),caps.length);
+    halos.name='Switch glow';halos.renderOrder=-1;
+    layers.get(26).add(halos);
+    // Sample the lateral falloff per pixel. Wide keys have no skirt
+    // vertices over their centre LED, so vertex lighting would miss it.
+    const pixels=new Uint8Array(128*2*4);
+    for(let i=0;i<128;i++){
+      const brightness=Math.round(255*Math.exp(-((i-63.5)**2)/550));
+      pixels.set([brightness,brightness,brightness,255],(128+i)*4);
+    }
+    const ramp=new T.DataTexture(pixels,128,2);
+    ramp.minFilter=ramp.magFilter=T.LinearFilter;ramp.needsUpdate=true;
+    disposables.add(ramp);
+    const transform=new T.Matrix4();
+    caps.forEach((key,i)=>{
+      lens.getMatrixAt(i,transform);
+      chips.setMatrixAt(i,transform.clone().multiply(new T.Matrix4().makeTranslation(0,-3.99,7.32)));
+      halos.setMatrixAt(i,transform.clone().multiply(new T.Matrix4().makeTranslation(0,.22,5.25)));
+      const geo=key.geometry;
+      if(!geo.attributes.uv){
+        const pos=geo.attributes.position,uv=[];
+        for(let j=0;j<pos.count;j++){
+          const falloff=(.15+.85*Math.max(0,1-pos.getY(j)/11)**1.5)*Math.exp(-((pos.getZ(j)-5)**2)/550);
+          uv.push(.5+pos.getX(j)/128,.25+.5*falloff);
+        }
+        geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      }
+      const lit=materials.cap.clone();
+      lit.emissiveMap=ramp;lit.opacity=.79;
+      key.userData.lit=lit;disposables.add(lit);
+    });
+    const color=new T.Color(),white=new T.Color(),pink=new T.Color('#ff218d'),cyan=new T.Color('#04eaff');
+    let pulse;
+    return {
+      trigger(key){pulse={x:key.position.x,z:key.position.z,start:performance.now()};},
+      update(effect,now,spread,reduced){
+        const active=effect!=='off';
+        if(!active||effect!=='ripple')pulse=null;
+        if(!active&&!chips.visible)return false;
+        chips.visible=halos.visible=active;
+        const time=reduced?0:now*.001;
+        if(pulse&&now-pulse.start>1300)pulse=null;
+        for(let i=0;i<caps.length;i++){
+          const key=caps[i],{x,z}=key.position;
+          if(!active){lens.setColorAt(i,white);continue;}
+          if(effect==='wave')color.setHSL(.64+x/320-time*.15,1,.53);
+          else if(effect==='neon'){
+            color.copy(pink).lerp(cyan,T.MathUtils.smoothstep(z,-40,42))
+              .multiplyScalar(.6+.4*Math.cos(time*1.8));
+          }else if(effect==='ripple'){
+            const distance=pulse?Math.hypot(x-pulse.x,z-pulse.z):0;
+            const wave=pulse?(distance-(now-pulse.start)*.28)/24:0;
+            color.setHSL(.55+distance/430,.95,.55).multiplyScalar(.09+(pulse?Math.exp(-wave*wave):0));
+          }else color.copy(white);
+          chips.setColorAt(i,color);halos.setColorAt(i,color);lens.setColorAt(i,color);
+          const lit=key.userData.lit;
+          lit.emissive.copy(color).multiplyScalar(1.32*(1-spread));
+          lit.color.copy(materials.cap.color).multiplyScalar(.72+.28*spread);
+          lit.opacity=.79+.07*spread;
+        }
+        for(const batch of [chips,halos,lens])batch.instanceColor.needsUpdate=true;
+        return !reduced&&(effect==='wave'||effect==='neon'||!!pulse);
+      }
     };
   }
 
@@ -234,7 +342,8 @@
     const T=window.THREE;
     T.ColorManagement.enabled=true;
     const $=id=>document.getElementById('viewer-'+id);
-    const stage=$('stage'),hint=$('hint'),select=$('theme');
+    const stage=$('stage'),hint=$('hint'),select=$('theme'),rgb=$('rgb');
+    rgb.value='off';
     const canvas=document.createElement('canvas');
     const options={antialias:true,alpha:true,powerPreference:'low-power'};
     const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
@@ -274,6 +383,27 @@
     disposables.add(boardShadow);
     let switchShadow;
     const moduleCenter=display.getWorldPosition(new T.Vector3());
+    const track=scene.getObjectByName('Switch track');
+    const lever=scene.getObjectByName('Power slider'),base=scene.getObjectByName('Slider base');
+    const indicator=scene.getObjectByName('Indicator');
+    indicator.material=indicator.material.clone();
+    const onX=lever.position.x,offX=2*track.position.x-onX;
+    let powered=true;
+    function updateModule(){
+      const type=select.value,lcd=type!=='matrix'&&type!=='plate';
+      if(!lcd&&!accessory)accessory=accessories(T,model,cloud,ink,disposables);
+      accessory?.(type,powered);
+      display.visible=materials.screen.visible=lcd&&powered;
+      model.bezel.material=lcd?materials.glass:materials.edge;
+      moduleButton.textContent=lcd?'彩屏':'模组';
+      indicator.material.emissive.set(powered?0x44df94:0);
+    }
+    function setPower(on){
+      powered=on;
+      updateModule();
+      repaintKeys();
+      showHint();request();
+    }
     disposables.add(idle);
     scene.add(new T.HemisphereLight(0xfffaff,0xc0cef5,.44));
     function light(x,y,z,tint,power){
@@ -286,7 +416,7 @@
 
     const pose={...home},target={...home};
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let mode='default',last=0;
+    let mode='default',last=0,lighting;
     let heldSwitch=false,switchUntil=0;
     const presses=new Map();
     function request(){
@@ -303,6 +433,16 @@
       }
       const closeUp=mode==='switch';
       for(const [lift,group] of layers)group.position.y=pose.spread*lift;
+      if(lighting&&!closeUp){
+        const cycling=lighting.update(effect(),now,pose.spread,reduced);
+        if(cycling&&(pose.pitch>-.15||pose.spread>0)&&mode!=='power')moving=true;
+      }
+      const end=powered?onX:offX;
+      if(lever.position.x!==end){
+        const x=T.MathUtils.lerp(lever.position.x,end,1-Math.exp(-dt/38));
+        base.position.x=lever.position.x=reduced||Math.abs(end-x)<.01?end:x;
+        if(lever.position.x!==end)moving=true;
+      }
       if(closeUp){
         const goal=heldSwitch||now<switchUntil ? -3.6 : 0;
         const slider=model.slider.position;
@@ -372,6 +512,19 @@
       manual.set(row.dataset.key,row);
     }
     const heat=$('heat'),counts=new Map();
+    function effect(){
+      return powered&&!tracking&&!guide?rgb.value:'off';
+    }
+    listen(rgb,'change',()=>{
+      if(rgb.value!=='off'){
+        if(!lighting)lighting=backlight(T,model,disposables);
+        tracking=guide=false;counts.clear();heat.setAttribute('aria-pressed','false');
+        if(!powered)setView('power');
+        else if(!['default','top','layers'].includes(mode)||target.pitch<0)setView('default');
+      }
+      repaintKeys();showHint();
+      canvas.focus({preventScroll:true});
+    });
     const heatColors=['#90cfff','#78aafe','#c898f6','#ffa881','#f67466'].map(tint=>{
       const material=materials.cap.clone();
       material.color.set(tint);material.opacity=1;disposables.add(material);
@@ -387,6 +540,7 @@
     }
     function normal(key){
       if(counts.has(key))return heatColors[Math.min(counts.get(key),heatColors.length)-1];
+      if(effect()!=='off')return key.userData.lit;
       return guide&&(key.name==='Fn'||action(key))?shortcut:materials.cap;
     }
     function repaintKeys(){
@@ -394,13 +548,17 @@
       request();
     }
     function showHint(){
+      const powerHint=powered?'模拟电源已开启 · 点击或拖动拨钮，空格切换':'模拟电源已关闭 · 点击或拖动拨钮，空格切换';
       const captions={
         back:'磁吸背板 · 拖动查看底壳',
+        power:powerHint,
         layers:'结构示意 · 各层间距已放大',
         switch:'五脚轴 · 点击试按，拖动旋转，按住空格键持续下压',
-        screen:display.visible?'彩屏模拟预览 · 不会写入设备':'模组外观示意 · 拖动旋转'
+        screen:!powered&&select.value!=='plate'?'模拟电源已关闭 · 在电源视角重新开启':
+          display.visible?'彩屏模拟预览 · 不会写入设备':'模组外观示意 · 拖动旋转'
       };
-      hint.textContent=captions[mode]||(tracking?'敲击越多，颜色越暖。关闭热力图或弹窗后清空。':
+      hint.textContent=captions[mode]||(effect()==='ripple'?'点击或敲击按键，查看灯光涟漪':
+        tracking?'敲击越多，颜色越暖。关闭热力图或弹窗后清空。':
         guide?'点击高亮键查看 Fn 功能':'拖动旋转 · 滚轮或双指缩放 · 点 Fn 查看快捷键');
     }
     listen(heat,'click',()=>{
@@ -415,7 +573,11 @@
       const changeScale=closeUp!==model.switchGroup.visible;
       mode=name;
       Object.assign(target,views[name]);
-      if(name==='screen')Object.assign(target,{x:moduleCenter.x,y:moduleCenter.y,z:moduleCenter.z});
+      if(name==='screen'){
+        Object.assign(target,{x:moduleCenter.x,y:moduleCenter.y,z:moduleCenter.z});
+        if(select.value==='matrix')Object.assign(target,{pitch:.93,yaw:.32,y:moduleCenter.y+2});
+      }
+      if(name==='power')Object.assign(target,{y:track.position.y,z:track.position.z});
       if(changeScale){
         // Switch instantly between millimetre-scale and full-board framing.
         Object.assign(pose,target);
@@ -436,7 +598,7 @@
         heldSwitch=false;switchUntil=0;
         model.slider.position.y=0;
       }
-      if(closeUp)canvas.focus({preventScroll:true});
+      if(closeUp||name==='power')canvas.focus({preventScroll:true});
       pose.yaw-=Math.round((pose.yaw-target.yaw)/(2*Math.PI))*2*Math.PI;
       for(const button of viewButtons)button.setAttribute('aria-pressed',String(button.dataset.view===name));
       showHint();request();
@@ -445,7 +607,6 @@
       const [shell,cap,legend,plate]=colors[code];
       materials.shell.color.set(shell);materials.edge.color.set(shell);
       materials.plate.color.set(plate);materials.cap.color.set(cap);
-      materials.stem.color.set({silver:'#e3e8f8',graphite:'#81879a',blue:'#8bcfe8',pink:'#ffc0ce'}[code]);
       materials.waist.color.set(shell).multiplyScalar(.67);
       materials.engraving.color.set(shell).multiplyScalar(.28);
       materials.enamel.color.set(shell).multiplyScalar(.43);
@@ -459,7 +620,7 @@
     for(const button of viewButtons)listen(button,'click',()=>setView(button.dataset.view));
     for(const button of colorButtons)listen(button,'click',()=>{
       setColor(button.dataset.color);
-      if(mode==='switch')canvas.focus({preventScroll:true});
+      if(mode==='switch'||mode==='power')canvas.focus({preventScroll:true});
       try{localStorage.setItem('rainy-3d-color',button.dataset.color);}catch{/* Optional preference. */}
     });
     listen($('in'),'click',()=>zoom(1.22));
@@ -472,6 +633,7 @@
 
     function press(key,held){
       if(!key)return;
+      if(!reduced&&effect()==='ripple')lighting.trigger(key);
       const state=presses.get(key)||{value:0};
       state.held=held;state.until=performance.now()+130;
       presses.set(key,state);key.material=pressed;
@@ -499,7 +661,10 @@
     }
     // Only transient, physical key codes reach the animation. Never capture text or talk to HID.
     listen(dialog,'keydown',event=>{
-      if(event.target===select||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key==='Escape')return;
+      if(event.target===select||event.target===rgb||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key==='Escape')return;
+      if(mode==='power'&&event.target===canvas&&event.code==='Space'){
+        event.preventDefault();setPower(!powered);return;
+      }
       if(mode==='switch'){
         if(event.target===canvas&&event.code==='Space'){
           event.preventDefault();heldSwitch=true;request();
@@ -520,9 +685,20 @@
     const ray=new T.Raycaster(),pointers=new Map();
     const hits=[...keys.values(),model.bezel];
     let moved=false;
-    function hit(event){
+    function aim(event){
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera({x:2*(event.clientX-rect.left)/rect.width-1,y:1-2*(event.clientY-rect.top)/rect.height},camera);
+    }
+    const controls=[track,base,lever];
+    function onPower(event){
+      if(mode==='switch'||camera.position.z>=track.position.z)return false;
+      aim(event);
+      if(!ray.intersectObjects(controls,false).length)return false;
+      // Reject hits through the sides of the recessed connector well.
+      return controls.includes(ray.intersectObjects([...layers.values()],true)[0]?.object);
+    }
+    function hit(event){
+      aim(event);
       if(mode==='switch'){
         if(ray.intersectObject(model.switchGroup,true).length){switchUntil=performance.now()+160;request();}
         return;
@@ -535,7 +711,9 @@
       if(event.button!==0)return;
       canvas.focus({preventScroll:true});
       canvas.setPointerCapture(event.pointerId);
-      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      const power=pointers.size===0&&onPower(event);
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,power});
+      if(pointers.size>1)for(const pointer of pointers.values())pointer.power=false;
       moved=pointers.size>1;
     });
     listen(canvas,'pointermove',event=>{
@@ -544,6 +722,10 @@
       const x=event.clientX,y=event.clientY,dx=x-prev.x,dy=y-prev.y;
       if(!moved&&Math.hypot(dx,dy)<4)return;
       moved=true;
+      if(prev.power){
+        if(Math.abs(dx)>=4&&powered!==(dx<0))setPower(dx<0);
+        return;
+      }
       if(pointers.size===1){
         target.yaw-=dx*.009;
         target.pitch=clamp(target.pitch+dy*.009,-1.569,1.569);
@@ -556,7 +738,10 @@
       prev.x=x;prev.y=y;
     });
     listen(canvas,'pointerup',event=>{
-      if(pointers.delete(event.pointerId)&&!moved&&(mode==='switch'||pose.pitch>0))hit(event);
+      const pointer=pointers.get(event.pointerId);
+      if(!pointers.delete(event.pointerId)||moved)return;
+      if(pointer.power)setPower(!powered);
+      else if(mode==='switch'||pose.pitch>0)hit(event);
     });
     listen(canvas,'lostpointercapture',event=>pointers.delete(event.pointerId));
 
@@ -581,15 +766,12 @@
     let entries=[];
     const ips=$('ips');
     ips.append(new Option('Rainy75 V2','idle',true,true));
+    updateModule();
     $('themes').hidden=false;
     listen(select,'change',()=>{
       const value=select.value;
       const lcd=value!=='matrix'&&value!=='plate';
-      if(!lcd&&!accessory)accessory=accessories(T,model,cloud);
-      accessory?.(value);
-      display.visible=materials.screen.visible=lcd;
-      model.bezel.material=lcd?materials.glass:materials.edge;
-      moduleButton.textContent=lcd?'彩屏':'模组';
+      updateModule();
       if(lcd&&entries[Number(value)])showCover(entries[Number(value)]);
       setView('screen');
     });

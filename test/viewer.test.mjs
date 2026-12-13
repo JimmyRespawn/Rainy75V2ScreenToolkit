@@ -70,6 +70,121 @@ test('offline preview uses only local sidecars and has no firmware dependency',a
   for(const url of resources.filter(url=>!url.endsWith('/model.js')))await read(url);
 });
 
+test('raised dial and per-switch lighting respond to viewer controls and simulated power',async()=>{
+  await import('../src/viewer/vendor/three.min.js');
+  const T=globalThis.THREE;
+  // Keep the real model, camera and raycaster. Stub only the drawing surface and DOM.
+  let scene,camera,draw,canvas,now=0;
+  class Renderer {
+    setPixelRatio(){} setSize(){} dispose(){} forceContextLoss(){}
+    render(s,c){scene=s;camera=c;s.updateMatrixWorld();c.updateMatrixWorld();}
+  }
+  const brush=new Proxy({},{get:()=>()=>brush});
+  function element(){
+    return {dataset:{},handlers:{},clientWidth:980,clientHeight:500,value:'idle',
+      addEventListener(name,fn){this.handlers[name]=fn;},
+      setAttribute(){},append(){},replaceChildren(){},focus(){},setPointerCapture(){},remove(){},
+      getContext(){return brush;},getBoundingClientRect(){return {left:0,top:0,width:980,height:500};}};
+  }
+  const elements=new Map(),get=id=>{
+    if(!elements.has(id))elements.set(id,element());
+    return elements.get(id);
+  };
+  const power=element(),screen=element(),dialog=element();
+  power.dataset.view='power';screen.dataset.view='screen';
+  dialog.querySelectorAll=key=>key==='[data-view]'?[power,screen]:[];
+  dialog.querySelector=()=>screen;
+  const window={...element(),THREE:{...T,WebGLRenderer:Renderer},RainyCatalog:{previews:async()=>[]},
+    matchMedia:()=>({matches:false})};
+  const document={createElement:()=>element(),querySelectorAll:()=>[],getElementById:get};
+  get('viewer-stage').replaceChildren=node=>{canvas=node;};
+  vm.runInNewContext((await read('viewer/viewer.js')).toString(),{
+    window,document,TextDecoder,performance:{now:()=>now},Option:class{},ResizeObserver:class{observe(){} disconnect(){}},
+    requestAnimationFrame(fn){draw=fn;return 1;},cancelAnimationFrame(){}
+  });
+  const controller=new AbortController(),bytes=await read('viewer/rainy75.glb');
+  window.RainyViewer.mount(dialog,Uint8Array.from(bytes).buffer,controller.signal,assert.fail);
+  function settle(){
+    for(let i=0;draw&&i<100;i++){const next=draw;draw=null;next(now+=32);}
+    assert(!draw);
+  }
+  settle();
+  const ips=scene.getObjectByName('IPS'),glass=scene.getObjectByName('IPS glass');
+  const original=glass.geometry,display=ips.children[0],select=get('viewer-theme');
+  select.value='matrix';select.handlers.change();settle();
+  const normal=new T.Vector3(0,1,0).applyQuaternion(ips.quaternion);
+  const face=x=>new T.Raycaster(ips.localToWorld(new T.Vector3(x,10,0)),normal.clone().negate())
+    .intersectObjects([glass,...ips.children.filter(item=>item.visible)],true)[0].distance;
+  assert(Math.abs(face(0)-face(9)-8.2)<.01);
+  const rgb=get('viewer-rgb');
+  const choose=value=>{rgb.value=value;rgb.handlers.change();};
+  assert(!scene.getObjectByName('RGB LEDs'));
+  choose('wave');
+  draw(now+=32);
+  const leds=scene.getObjectByName('RGB LEDs'),halos=scene.getObjectByName('Switch glow');
+  assert.equal(leds.count,79);
+  assert.equal(halos.count,79);
+  const keys=scene.children.flatMap(layer=>layer.children).filter(item=>item.userData.code);
+  const matrix=new T.Matrix4();
+  assert.equal(keys.length,leds.count);
+  for(let index=0;index<leds.count;index++){
+    leds.getMatrixAt(index,matrix);
+    const origin=new T.Vector3(0,4.31,-7.32).applyMatrix4(matrix);
+    const key=keys.find(item=>item.position.distanceTo(origin)<.001);
+    assert(key);
+    const tint=new T.Color();
+    leds.getColorAt(index,tint);
+    for(const channel of ['r','g','b'])assert(Math.abs(key.material.emissive[channel]-tint[channel]*1.32)<.001);
+  }
+  const colors=leds.instanceColor.array.slice();
+  assert(colors.every(Number.isFinite));
+  assert(new Set(colors).size>20);
+  draw(now+=64);
+  assert.notDeepEqual(leds.instanceColor.array,colors);
+  choose('neon');draw(now+=32);
+  assert.notDeepEqual(leds.instanceColor.array,colors);
+  choose('ripple');settle();
+  const dim=leds.instanceColor.array.slice();
+  dialog.handlers.keydown({target:canvas,code:'KeyA'});
+  draw(now+=32);
+  assert.notDeepEqual(leds.instanceColor.array,dim);
+  dialog.handlers.keyup({code:'KeyA'});settle();
+  assert.deepEqual(leds.instanceColor.array,dim);
+  choose('white');settle();
+  assert(leds.instanceColor.array.every(value=>value===1));
+  const heat=get('viewer-heat');
+  heat.handlers.click();settle();assert(!leds.visible);
+  heat.handlers.click();settle();assert(leds.visible);
+  power.handlers.click();settle();
+  const lever=scene.getObjectByName('Power slider'),base=scene.getObjectByName('Slider base');
+  const indicator=scene.getObjectByName('Indicator');
+  const pointer=(type,dx=0)=>{
+    const p=lever.getWorldPosition(new T.Vector3()).project(camera);
+    canvas.handlers[type]({button:0,pointerId:1,clientX:(1+p.x)*490+dx,clientY:(1-p.y)*250});
+  };
+  const start=lever.position.x,view=camera.position.clone();
+  pointer('pointerdown');pointer('pointerup');settle();
+  assert(lever.position.x<start-3.9);
+  assert.equal(base.position.x,lever.position.x);
+  assert.equal(indicator.material.emissive.getHex(),0);
+  assert(!leds.visible&&!halos.visible);
+  assert(!display.visible);
+  pointer('pointerdown');pointer('pointermove',-45);pointer('pointerup',-45);settle();
+  assert.equal(lever.position.x,start);
+  assert(leds.visible&&halos.visible);
+  assert(camera.position.equals(view));
+  const space=()=>{dialog.handlers.keydown({target:canvas,code:'Space',preventDefault(){}});settle();};
+  space();
+  select.value='idle';select.handlers.change();settle();
+  assert.equal(glass.geometry,original);
+  assert(!display.visible);
+  power.handlers.click();settle();space();
+  assert(display.visible);
+  choose('off');settle();
+  assert(!leds.visible&&!halos.visible);
+  controller.abort();
+});
+
 async function unpackModel(file){
   const bytes=await read('viewer/'+file);
   assert.equal(bytes.toString('ascii',0,4),'glTF');
@@ -100,6 +215,9 @@ test('the standalone switch and all 79 mounted switches share the same geometry 
     finishes.add(finish);
     const bounds=unit.accessors[attributes.POSITION];
     if(finish==='stem')assert(bounds.max[1]>.0079);
+    if(finish==='stem'||finish==='switchLens'){
+      assert.deepEqual(unit.materials[material].pbrMetallicRoughness.baseColorFactor,[1,1,1,1]);
+    }
     if(finish==='brass')assert(bounds.min[1]<-.0078);
     const copies=board.nodes.filter(n=>n.mesh===mesh);
     assert.equal(copies.length,79);
@@ -153,19 +271,36 @@ async function modelProbe(){
 
 test('the assembled case has a smooth front, two scooped sides and a flush module',async()=>{
   const {T,part,near,hit}=await modelProbe();
-  const walls=['Front and upper sides','Upper scoop','Inset joint','Lower scoop','Lower sides','Base bevel'].map(part);
+  const walls=['Front and upper sides','Upper scoop','Inset joint','Lower sweep','Lower sides','Base bevel'].map(part);
   const slope=8.5*Math.PI/180,bottom=-17.4-67.5*Math.sin(slope);
   for(const h of [1,8,16])near(hit(walls,new T.Vector3(0,bottom+h,80),new T.Vector3(0,0,-1)),80-67.5*Math.cos(slope));
+  const shell=new T.Box3().setFromObject(walls[0]);
+  const shoulder=1.9;
   for(const side of [-1,1]){
-    const inset=(h,z=0)=>hit(walls,new T.Vector3(180*side,bottom+h,z),new T.Vector3(-side,0,0))-20;
-    const shoulder=160-new T.Box3().setFromObject(part('Delete')).max.x;
+    const edge=side>0?shell.max.x:-shell.min.x;
+    near(edge-8*19.05,3.8);
+    const inset=(h,z=0)=>hit(walls,new T.Vector3(180*side,bottom+h,z),new T.Vector3(-side,0,0))-(180-edge);
     near(inset(2.6),shoulder);
-    near(inset(6,-48),shoulder);
-    for(const h of [.6,1.75,6,12])near(inset(h,-54),shoulder);
-    assert(inset(.3,0)>shoulder+.15);
-    for(const z of [-48,-30,-12,0,18,35,46,53,57,60])near(inset(.63,z),shoulder);
+    near(inset(6,-48),12);
+    for(const h of [.6,1.75,6,10])near(inset(h,-54),12);
+    assert(inset(.3,0)>12.15);
+    for(const z of [-48,-30,-12,0,18])near(inset(.63,z),12);
+    near(inset(.59,35),12);
+    near(inset(.67,35),shoulder);
+    for(const z of [53,57,60])near(inset(.63,z),shoulder);
     near(inset(2,61),0);
-    assert(inset(9)>shoulder+2.5);
+    near(inset(4.5,37.5*Math.cos(slope)),0);
+    assert(inset(8,12.5*Math.cos(slope))>1);
+    for(const t of [.1,.25,.4,.5,.625,.8,.925]){
+      const z=(.5-t)*125*Math.cos(slope),seam=.56+17.45*t;
+      const ledge=.56+15.9*t**3.6;
+      near(inset(seam-.1,z),1.9);
+      for(const fraction of [.1,.25,.5,.75,.95]){
+        const h=ledge+(seam-.32-ledge)*fraction;
+        near(inset(h,z),shoulder);
+        near(hit([walls[3]],new T.Vector3(180*side,bottom+h,z),new T.Vector3(-side,0,0)),180-edge+shoulder);
+      }
+    }
     near(inset(18),0);
   }
   const screen=part('IPS');
@@ -201,9 +336,18 @@ test('the sole stays level along the sides and rolls up across the full USB edge
   const elevation=(x,z)=>hit(base,new T.Vector3(x,-40,z),new T.Vector3(0,1,0));
   const plane=elevation(0,38);
   for(const side of [-1,1]){
-    for(const z of [-12,40,60])near(elevation(151*side,z),plane);
+    for(const z of [-12,40,60])near(elevation(142*side,z),plane);
+    near(elevation(151*side,60),plane);
+    const shelf=['Rail underside','Rail bevel','Base return'].map(part);
+    for(const t of [.25,.5,.75,.9]){
+      const z=(.5-t)*125*Math.cos(8.5*Math.PI/180);
+      const under=x=>hit(shelf,new T.Vector3(x*side,-40,z),new T.Vector3(0,1,0));
+      near(under(153)-plane,.56+15.9*t**3.6);
+      assert(under(147)<under(153));
+      assert.equal(elevation(151*side,z),undefined);
+    }
   }
-  for(const x of [-150,-70,0,70,150]){
+  for(const x of [-140,-70,0,70,140]){
     near(elevation(x,-56),plane);
     assert(elevation(x,-58)>plane+.2);
     assert(elevation(x,-60)>plane+1.8);
@@ -212,6 +356,9 @@ test('the sole stays level along the sides and rolls up across the full USB edge
   const feet=nodes.filter(n=>n.name==='Foot');
   assert.equal(feet.length,4);
   assert.equal(new Set(feet.map(n=>n.translation[1])).size,1);
+  for(const {translation:[x,,z]} of feet){
+    for(const end of [-12.8,12.8])near(elevation(x*1000+end,z*1000),plane);
+  }
 });
 
 test('the rear curves in from the groove on both sides of the recessed USB port and power switch',async()=>{
@@ -219,7 +366,7 @@ test('the rear curves in from the groove on both sides of the recessed USB port 
   const rear=nodes.filter(n=>n.extras.lift===-74||n.name==='Rear rail').map(n=>part(n.name));
   const depth=(x,y)=>hit(rear,new T.Vector3(x,y,-80),new T.Vector3(0,0,1));
   const outer=depth(55,0);
-  for(const x of [-150,-72,-18,18,72,150]){
+  for(const x of [-140,-72,-18,18,72,140]){
     const [lip,shoulder,mid,lower,edge]=[-11,-15,-19,-23,-27].map(y=>depth(x,y)-outer);
     near(lip,3.2);
     assert(shoulder>lip+.12);
@@ -228,7 +375,9 @@ test('the rear curves in from the groove on both sides of the recessed USB port 
     assert(edge-lower>lower-mid);
     near(depth(x,-26),depth(0,-26)); // Continuous panel below the cutout.
   }
-  const center=part('USB-C').position.y,well=depth(13,center);
+  const center=part('USB-C').position.y,well=depth(15.5,center);
+  assert(depth(-7.55,center)<depth(-12,center)-1.5);
+  assert(depth(-12,center)<well-.15);
   assert(well>depth(18,center-5)+2);
   for(const x of [5.9,-7.55]){
     const component=depth(x,center);
@@ -236,14 +385,16 @@ test('the rear curves in from the groove on both sides of the recessed USB port 
   }
 });
 
-test('looking straight at the USB edge, both square ends line up with the outer keycap skirts',async()=>{
+test('the USB elevation has a thin overhanging rail above square recessed base corners',async()=>{
   const {T,part,hit}=await modelProbe();
-  const wall=['Lower sides','Base bevel','Lower lip','Tray walls','Lower shell'].map(part);
+  const wall=['Lower sides','Base bevel','Tray walls','Lower shell'].map(part);
   const bottom=-17.4-67.5*Math.sin(8.5*Math.PI/180);
   const visible=(x,h)=>hit(wall,new T.Vector3(x,bottom+h,-80),new T.Vector3(0,0,1))<30;
   for(const side of [-1,1]){
-    const box=new T.Box3().setFromObject(part(side>0?'Delete':'Escape'));
-    const edge=side>0?box.max.x:-box.min.x;
+    const edge=8*19.05+3.8-12;
+    const rearRay=x=>hit([part('Lower sweep')],new T.Vector3(side*x,bottom+17,-80),new T.Vector3(0,0,1));
+    assert(rearRay(154.2)<20);
+    assert.equal(rearRay(154.4),undefined);
     for(const h of [.6,1,2,6,10,15]){
       assert(visible(side*(edge-.05),h));
       assert(!visible(side*(edge+.05),h));

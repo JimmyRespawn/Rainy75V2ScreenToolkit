@@ -57,7 +57,7 @@
   background: var(--glass);
   padding-block: 16px;
 }
-.viewer-colors, #viewer-themes:not([hidden]) {display: flex; align-items: center; gap: 8px;}
+.viewer-colors, #viewer-lighting, #viewer-themes:not([hidden]) {display: flex; align-items: center; gap: 8px;}
 .viewer-colors button {
   width: 32px; height: 32px; border-radius: 50%; padding: 0;
   border: 3px solid var(--surface);
@@ -76,9 +76,10 @@
 }
 #viewer-heat:is(:hover,[aria-pressed=true]) {background: var(--track); color: var(--accent);}
 #viewer-heat[aria-pressed=true] svg {color: #d15428; fill: #ffc078;}
-#viewer-themes {margin-inline-start: auto; font-size: .8rem; letter-spacing: .05em; color: var(--muted); font-weight: 600; min-width: 0;}
-#viewer-theme {
-  width: min(230px, 35vw);
+#viewer-lighting {margin-inline-start: auto;}
+#viewer-themes, #viewer-lighting {font-size: .8rem; letter-spacing: .05em; color: var(--muted); font-weight: 600; min-width: 0;}
+#viewer-theme {width: min(230px, 26vw);}
+#viewer-rgb, #viewer-theme {
   min-width: 0; font: inherit; letter-spacing: 0;
   border: 1px solid var(--line); border-radius: 10px;
   padding: 9px; background: var(--surface); color: var(--ink);
@@ -94,12 +95,20 @@
   .viewer-colors button {width: 28px; height: 28px;}
   #viewer-theme {padding: 8px 4px;}
 }
-@media (max-width: 620px) {
+@media (max-width: 840px) {
   #viewer-themes > span, #viewer-heat span {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
   #viewer-heat {padding: 8px; background: var(--track);}
-  #viewer-theme {width: min(40vw, 180px);}
+  #viewer-theme {width: min(29vw, 180px);}
+}
+@media (max-width: 550px) {
+  #viewer-content footer {flex-wrap: wrap; padding-block: 8px;}
+  #viewer-lighting {max-width: calc(100% - 180px);}
+  #viewer-themes:not([hidden]) {width: 100%;}
+  #viewer-themes > span {position: static; width: auto; height: auto; clip-path: none;}
+  #viewer-theme {width: auto; flex: 1;}
+  #viewer-rgb {padding: 8px 4px;}
 }
 @media (max-height: 500px) {
   #keyboard-viewer header {padding-top: 6px;}
