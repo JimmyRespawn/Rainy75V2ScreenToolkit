@@ -6,7 +6,8 @@
     pid:0x3071,max:56*1024,
     sizeExceptions:[
       {length:63748,sha256:'92aab2ee8b9928ad2614343bcdc69ed50fb3c712e088dbf7c229a1a6fc8ccb5d'}, // Official v0.67
-      {length:67595,sha256:'77b854412cf761045a7cab1a7170c075a4267c3cad2de30a7c81b135993c3411'} // Temporary LampArray Test06
+      {length:67595,sha256:'77b854412cf761045a7cab1a7170c075a4267c3cad2de30a7c81b135993c3411'}, // Temporary LampArray Test06
+      {length:67595,sha256:'e1b35f830b5c5b211a45be83d8e380ae15de2d6043adc61b0543a80057cc4046'} // Temporary LampArray Test06 EP0Fix
     ]
   };
   const keyboard={
