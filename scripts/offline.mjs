@@ -36,7 +36,13 @@ for(const name of ['viewer/viewer.js','viewer/viewer.css','viewer/vendor/three.m
   files.push({name,data:await fs.readFile(path.join(source,name))});
 }
 const model=await fs.readFile(path.join(source,'viewer/rainy75.glb'));
-files.push({name:'viewer/model.js',data:"window.RainyModel='"+model.toString('base64')+"';"});
+// WebGL cannot sample adjacent file:// images. Bundle the three local
+// textures alongside the lazy model so the main page stays lightweight.
+const backplates={};
+for(const [id,format] of [['rain','png'],['sakura','webp'],['oni','webp']]){
+  backplates[id]=await dataURL(path.join(source,'viewer/backplates',id+'.'+format),'image/'+format);
+}
+files.push({name:'viewer/model.js',data:"window.RainyModel='"+model.toString('base64')+"';\nwindow.RainyBackplates="+JSON.stringify(backplates)+";"});
 for(const name of catalogs.assets.filter(file=>file.endsWith('.bin')))files.push({name,data:await fs.readFile(path.join(root,name))});
 const release=path.resolve(root,'release'),name='RainyMurphy-offline'+(local?'-local':'');
 await fs.mkdir(release,{recursive:true});

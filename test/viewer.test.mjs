@@ -90,15 +90,21 @@ test('raised dial and per-switch lighting respond to viewer controls and simulat
     if(!elements.has(id))elements.set(id,element());
     return elements.get(id);
   };
-  const power=element(),screen=element(),dialog=element();
+  const power=element(),screen=element(),dialog=element(),layers=element();
+  layers.dataset.view='layers';
   power.dataset.view='power';screen.dataset.view='screen';
-  dialog.querySelectorAll=key=>key==='[data-view]'?[power,screen]:[];
+  dialog.querySelectorAll=key=>key==='[data-view]'?[power,screen,layers]:[];
   dialog.querySelector=()=>screen;
   const window={...element(),THREE:{...T,WebGLRenderer:Renderer},RainyCatalog:{previews:async()=>[]},
     matchMedia:()=>({matches:false})};
   const document={createElement:()=>element(),querySelectorAll:()=>[],getElementById:get};
   get('viewer-stage').replaceChildren=node=>{canvas=node;};
+  const photos=[];
+  class Photo {
+    constructor(){this.naturalWidth=750;this.naturalHeight=749;photos.push(this);}
+  }
   vm.runInNewContext((await read('viewer/viewer.js')).toString(),{
+    Image:Photo,
     window,document,TextDecoder,performance:{now:()=>now},Option:class{},ResizeObserver:class{observe(){} disconnect(){}},
     requestAnimationFrame(fn){draw=fn;return 1;},cancelAnimationFrame(){}
   });
@@ -182,7 +188,36 @@ test('raised dial and per-switch lighting respond to viewer controls and simulat
   assert(display.visible);
   choose('off');settle();
   assert(!leds.visible&&!halos.visible);
+  const panel=scene.getObjectByName('Magnetic backplate'),finish=panel.material.map;
+  const picker=get('viewer-backplate');
+  const pick=id=>{picker.value=id;picker.handlers.change();};
+  assert.equal(photos.length,0);
+  pick('rain');pick('sakura');
+  photos[1].onload();photos[0].onload();settle();
+  assert.equal(panel.material.map.image,photos[1]);
+  assert.equal(photos[1].src,'./viewer/backplates/sakura.webp');
+  assert(camera.position.y<0);
+  assert.equal(panel.material.map.matrixAutoUpdate,false);
+  const location=panel.localToWorld(new T.Vector3(0,-.49,0)).project(camera);
+  picker.options=[{value:'sakura'},{value:'oni'}];picker.selectedIndex=0;
+  const click={button:0,pointerId:1,clientX:(1+location.x)*490,clientY:(1-location.y)*250};
+  canvas.handlers.pointerdown(click);canvas.handlers.pointerup(click);
+  assert.equal(picker.value,'oni');
+  photos[2].onerror();settle();
+  assert.equal(picker.value,'sakura');
+  assert.equal(panel.material.map.image,photos[1]);
+  layers.handlers.click();settle();
+  window.RainyBackplates={oni:'data:image/webp;base64,offline'};
+  pick('oni');assert.equal(photos[3].src,window.RainyBackplates.oni);
+  photos[3].onload();settle();
+  assert.equal(panel.material.map.image,photos[3]);
+  assert.equal(panel.parent.position.y,-95);
+  pick('plain');settle();
+  assert.equal(panel.material.map,finish);
+  pick('rain');
   controller.abort();
+  photos[4].onload();
+  assert.equal(panel.material.map,finish);
 });
 
 async function unpackModel(file){

@@ -20,7 +20,7 @@
     kbd:{
       name:'Rainy75 V2 · 键盘主板',
       hint:'选择适用于 Rainy75 V2 键盘主板的 .bin 文件。文件只在本机读取。',
-      risk:'请选择写入偏移为 0x2000 的键盘主板应用 BIN，支持最大 278 KiB。请向固件提供方核对适用型号。',
+      risk:'请选择写入偏移为 0x2000 的键盘主板应用 BIN。通用上限为 278 KiB，已核对的官方 v0.89 也受支持。请向固件提供方核对适用型号。',
       validator:window.RainyKeyboardBin
     }
   };
@@ -98,7 +98,8 @@
       if(!/\.bin$/i.test(file.name))throw Error('请选择原始 .bin，不支持 ZIP、HEX 或固件安装程序');
       if(file.size>0x7C000)throw Error('固件文件大小超出当前工具支持的范围');
       const bytes=new Uint8Array(await file.arrayBuffer());
-      const checked=files[target].validator.validate(bytes),fingerprint=await hash(bytes);
+      const fingerprint=await hash(bytes);
+      const checked=files[target].validator.validate(bytes,fingerprint);
       if(running||pendingFlash||window.RainyConnection.isOperating())throw Error('设备状态已变化，请稍后重新选择');
       draft={name:file.name,size:bytes.length,bytes:checked.padded,hash:fingerprint,token:++serial};
       $('candidate').textContent=file.name;

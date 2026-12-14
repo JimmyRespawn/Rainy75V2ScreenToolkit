@@ -10,7 +10,7 @@
   const views={
     default:home,
     top:{...home,yaw:0,pitch:Math.PI/2-.001,zoom:1},
-    back:{...home,yaw:Math.PI,pitch:-1.24,y:-13},
+    back:{...home,yaw:Math.PI,pitch:-Math.PI/2+.001,y:-13},
     power:{...home,yaw:Math.PI,pitch:0,zoom:7.4},
     layers:{...home,yaw:-.46,pitch:.36,spread:1,y:-12,zoom:1},
     switch:{...home,yaw:-2.49,pitch:.32,zoom:1.04},
@@ -342,7 +342,7 @@
     const T=window.THREE;
     T.ColorManagement.enabled=true;
     const $=id=>document.getElementById('viewer-'+id);
-    const stage=$('stage'),hint=$('hint'),select=$('theme'),rgb=$('rgb');
+    const stage=$('stage'),hint=$('hint'),select=$('theme'),rgb=$('rgb'),plateSelect=$('backplate');
     rgb.value='off';
     const canvas=document.createElement('canvas');
     const options={antialias:true,alpha:true,powerPreference:'low-power'};
@@ -379,6 +379,55 @@
     const {keys,layers,materials}=model;
     Object.values(materials).forEach(material=>disposables.add(material));
     const {ink,display,idle,ground,cloud}=details(T,model,scene);
+    const plate=model.backplate,plain=plate.material.map,plainTint=new T.Color();
+    const finishes=new Map([['plain',plain]]);
+    disposables.add(plain);
+    const seated=plate.position.y;
+    let applied='plain',swap=null;
+    function applyFinish(id){
+      applied=id;
+      plate.material.map=finishes.get(id);
+      if(id==='plain')plate.material.color.copy(plainTint);
+      else plate.material.color.set(0xffffff);
+    }
+    function choosePlate(id,animate){
+      if(!['plain','rain','sakura','oni'].includes(id))id='plain';
+      plateSelect.value=id;
+      swap=null;
+      plate.position.y=seated;
+      request();
+      function ready(){
+        if(plateSelect.value!==id||signal.aborted)return;
+        if(animate&&!reduced&&applied!==id)swap={id,start:performance.now()};
+        else applyFinish(id);
+        try{localStorage.setItem('rainy-3d-backplate',id);}catch{/* Optional preference. */}
+        request();
+      }
+      if(finishes.has(id)){ready();return;}
+      const photo=new Image();
+      photo.onload=()=>{
+        if(signal.aborted||plateSelect.value!==id)return;
+        if(!finishes.has(id)){
+          const map=new T.Texture(photo);
+          if(id!=='rain'){
+            // Crop the angled product photos to the printed portion of the plate.
+            const w=photo.naturalWidth,h=photo.naturalHeight;
+            map.matrixAutoUpdate=false;
+            map.matrix.set(443/w,51/w,138/w, -210/h,72/h,1-250/h, 0,0,1);
+          }
+          map.encoding=T.sRGBEncoding;map.anisotropy=4;map.needsUpdate=true;
+          finishes.set(id,map);disposables.add(map);
+        }
+        ready();
+      };
+      photo.onerror=()=>{
+        if(signal.aborted||plateSelect.value!==id||finishes.has(id))return;
+        plateSelect.value=applied;
+        hint.textContent='背板图案加载失败，请重试。';
+      };
+      const filename=id==='rain'?'rain.png':id+'.webp';
+      photo.src=window.RainyBackplates?.[id]||'./viewer/backplates/'+filename;
+    }
     const boardShadow=ground.material.map;
     disposables.add(boardShadow);
     let switchShadow;
@@ -433,6 +482,13 @@
       }
       const closeUp=mode==='switch';
       for(const [lift,group] of layers)group.position.y=pose.spread*lift;
+      if(swap){
+        const phase=clamp((now-swap.start)/380,0,1);
+        plate.position.y=seated-9*Math.sin(Math.PI*phase)**2;
+        if(phase>=.5&&applied!==swap.id)applyFinish(swap.id);
+        if(phase===1)swap=null;
+        else moving=true;
+      }
       if(lighting&&!closeUp){
         const cycling=lighting.update(effect(),now,pose.spread,reduced);
         if(cycling&&(pose.pitch>-.15||pose.spread>0)&&mode!=='power')moving=true;
@@ -550,7 +606,7 @@
     function showHint(){
       const powerHint=powered?'模拟电源已开启 · 点击或拖动拨钮，空格切换':'模拟电源已关闭 · 点击或拖动拨钮，空格切换';
       const captions={
-        back:'磁吸背板 · 拖动查看底壳',
+        back:'点击背板切换图案 · 拖动旋转',
         power:powerHint,
         layers:'结构示意 · 各层间距已放大',
         switch:'五脚轴 · 点击试按，拖动旋转，按住空格键持续下压',
@@ -611,7 +667,8 @@
       materials.engraving.color.set(shell).multiplyScalar(.28);
       materials.enamel.color.set(shell).multiplyScalar(.43);
       materials.satin.color.set(shell).multiplyScalar(.71);
-      materials.insert.color.set(plate).lerp(new T.Color('#eff0f4'),.55);
+      plainTint.set(plate).lerp(new T.Color('#eff0f4'),.55);
+      if(applied==='plain')materials.insert.color.copy(plainTint);
       ink.color.set(legend);
       for(const button of colorButtons)button.setAttribute('aria-pressed',String(button.dataset.color===code));
       request();
@@ -661,7 +718,7 @@
     }
     // Only transient, physical key codes reach the animation. Never capture text or talk to HID.
     listen(dialog,'keydown',event=>{
-      if(event.target===select||event.target===rgb||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key==='Escape')return;
+      if(event.target===select||event.target===rgb||event.target===plateSelect||event.isComposing||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key==='Escape')return;
       if(mode==='power'&&event.target===canvas&&event.code==='Space'){
         event.preventDefault();setPower(!powered);return;
       }
@@ -703,6 +760,13 @@
         if(ray.intersectObject(model.switchGroup,true).length){switchUntil=performance.now()+160;request();}
         return;
       }
+      if(pose.pitch<=0){
+        if(ray.intersectObject(plate,false).length&&ray.intersectObjects([...layers.values()],true)[0]?.object===plate){
+          const next=(plateSelect.selectedIndex+1)%plateSelect.options.length;
+          choosePlate(plateSelect.options[next].value,true);
+        }
+        return;
+      }
       const obj=ray.intersectObjects(hits,false)[0]?.object;
       if(obj===model.bezel)setView('screen');
       else if(obj)press(obj,false);
@@ -741,7 +805,7 @@
       const pointer=pointers.get(event.pointerId);
       if(!pointers.delete(event.pointerId)||moved)return;
       if(pointer.power)setPower(!powered);
-      else if(mode==='switch'||pose.pitch>0)hit(event);
+      else hit(event);
     });
     listen(canvas,'lostpointercapture',event=>pointers.delete(event.pointerId));
 
@@ -768,6 +832,13 @@
     ips.append(new Option('Rainy75 V2','idle',true,true));
     updateModule();
     $('themes').hidden=false;
+    listen(plateSelect,'change',()=>{
+      if(mode==='layers'){
+        if(target.pitch>-.25)target.pitch=-.72;
+      }else if(mode!=='back'||target.pitch>-.25)setView('back');
+      choosePlate(plateSelect.value,true);
+      canvas.focus({preventScroll:true});
+    });
     listen(select,'change',()=>{
       const value=select.value;
       const lcd=value!=='matrix'&&value!=='plate';
@@ -792,6 +863,9 @@
     let preference;
     try{preference=localStorage.getItem('rainy-3d-color');}catch{/* Storage may be blocked. */}
     setColor(Object.hasOwn(colors,preference)?preference:'silver');setView('default');resize();
+    let savedPlate;
+    try{savedPlate=localStorage.getItem('rainy-3d-backplate');}catch{/* Storage may be blocked. */}
+    choosePlate(savedPlate||'plain',false);
     canvas.focus({preventScroll:true});
     populateThemes().catch(()=>{ /* An unavailable catalog leaves the built-in cloud on screen. */ });
   }
