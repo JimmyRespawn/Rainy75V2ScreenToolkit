@@ -51,7 +51,7 @@
     "背板图案加载失败，请重试。": "Could not load the backplate design. Please try again.",
     "结构示意 · 各层间距已放大": "Exploded view · Spacing exaggerated",
     "彩屏模拟预览 · 不会写入设备": "Screen simulation · No device changes",
-    "点击高亮键查看 Fn 功能": "Tap a highlighted key to see its Fn shortcut",
+    "悬停或点击高亮键查看功能 · 再按 Fn 退出": "Hover over or tap a highlighted key · Press Fn again to exit",
     "拖动旋转 · 滚轮或双指缩放 · 点 Fn 查看快捷键": "Drag to rotate · Scroll or pinch to zoom · Tap Fn for shortcuts",
     "主题封面加载失败": "Couldn’t load the theme cover",
     "快捷键说明书": "Keyboard shortcut guide",

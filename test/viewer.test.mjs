@@ -97,14 +97,17 @@ test('raised dial and per-switch lighting respond to viewer controls and simulat
   dialog.querySelector=()=>screen;
   const window={...element(),THREE:{...T,WebGLRenderer:Renderer},RainyCatalog:{previews:async()=>[]},
     matchMedia:()=>({matches:false})};
-  const document={createElement:()=>element(),querySelectorAll:()=>[],getElementById:get};
+  const manualF8={dataset:{key:'F8'},querySelector:()=>({getAttribute:()=> 'M4 5v14l10-7z'}),
+    querySelectorAll:()=>[{children:[{textContent:'Play / pause'}]}]};
+  const document={createElement:()=>element(),getElementById:get,
+    querySelectorAll:selector=>selector==='#keyboard-manual-rows [data-key]'?[manualF8]:[]};
   get('viewer-stage').replaceChildren=node=>{canvas=node;};
   const photos=[];
   class Photo {
     constructor(){this.naturalWidth=750;this.naturalHeight=749;photos.push(this);}
   }
   vm.runInNewContext((await read('viewer/viewer.js')).toString(),{
-    Image:Photo,
+    Image:Photo,Path2D:class{},
     window,document,TextDecoder,performance:{now:()=>now},Option:class{},ResizeObserver:class{observe(){} disconnect(){}},
     requestAnimationFrame(fn){draw=fn;return 1;},cancelAnimationFrame(){}
   });
@@ -125,7 +128,23 @@ test('raised dial and per-switch lighting respond to viewer controls and simulat
   const rgb=get('viewer-rgb');
   const choose=value=>{rgb.value=value;rgb.handlers.change();};
   assert(!scene.getObjectByName('RGB LEDs'));
+  const fn=()=>{
+    dialog.handlers.keydown({target:canvas,key:'Fn',code:'Unidentified'});
+    dialog.handlers.keyup({key:'Fn',code:'Unidentified'});
+    settle();
+  };
+  const f8=scene.getObjectByName('F8');
+  const plane=f8.children.find(o=>o.geometry?.type==='PlaneGeometry'),ink=plane.material;
+  fn();
+  assert.notEqual(plane.material,ink);
+  const point=f8.localToWorld(new T.Vector3(0,10,0)).project(camera);
+  canvas.handlers.pointermove({pointerId:2,pointerType:'mouse',clientX:(1+point.x)*490,clientY:(1-point.y)*250});
+  assert.match(get('viewer-hint').textContent,/Fn \+ F8.*Play/);
+  fn();
+  assert.equal(plane.material,ink);
+  fn();
   choose('wave');
+  assert.equal(plane.material,ink);
   draw(now+=32);
   const leds=scene.getObjectByName('RGB LEDs'),halos=scene.getObjectByName('Switch glow');
   assert.equal(leds.count,79);
@@ -159,7 +178,10 @@ test('raised dial and per-switch lighting respond to viewer controls and simulat
   choose('white');settle();
   assert(leds.instanceColor.array.every(value=>value===1));
   const heat=get('viewer-heat');
+  fn();
+  assert.notEqual(plane.material,ink);
   heat.handlers.click();settle();assert(!leds.visible);
+  assert.equal(plane.material,ink);
   heat.handlers.click();settle();assert(leds.visible);
   power.handlers.click();settle();
   const lever=scene.getObjectByName('Power slider'),base=scene.getObjectByName('Slider base');

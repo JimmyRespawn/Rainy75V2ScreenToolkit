@@ -132,6 +132,7 @@
       });
     });
     const ink=new T.MeshBasicMaterial({map:atlas,transparent:true,depthWrite:false});
+    const legends=new Map();
     cells.forEach((key,i)=>{
       const {w}=key.userData;
       const geometry=new T.PlaneGeometry(Math.min(w-4,20.48),8);
@@ -144,6 +145,7 @@
       const plane=new T.Mesh(geometry,ink);
       plane.position.y=10.66;plane.rotation.x=-Math.PI/2-.1;
       plane.renderOrder=2;key.add(plane);
+      legends.set(key,plane);
     });
 
     const cloud=texture(T,192,168,ctx=>{
@@ -189,7 +191,7 @@
     });
     const ground=decal(T,scene,shadow,398,199,-29);
     ground.renderOrder=-5;
-    return {ink,display,idle,ground,cloud};
+    return {ink,legends,display,idle,ground,cloud};
   }
 
   // Optional two-unit modules are constructed only when selected, over the shared tray.
@@ -378,7 +380,7 @@
     const model=readModel(T,bytes,scene);
     const {keys,layers,materials}=model;
     Object.values(materials).forEach(material=>disposables.add(material));
-    const {ink,display,idle,ground,cloud}=details(T,model,scene);
+    const {ink,legends,display,idle,ground,cloud}=details(T,model,scene);
     const plate=model.backplate,plain=plate.material.map,plainTint=new T.Color();
     const finishes=new Map([['plain',plain]]);
     disposables.add(plain);
@@ -594,12 +596,57 @@
       const name=shortNames[key.name]||key.userData.label;
       return manual.get(name);
     }
+    // Reuse the legend UVs so the secondary markings follow moving keycaps.
+    let fnInk,hoveredKey;
+    function makeFnInk(){
+      const captions={KeyA:'Win',KeyS:'Mac',Digit4:'2.4G',Digit5:'USB',KeyH:'Hz',Escape:'3s'};
+      const map=texture(T,2048,1024,ctx=>{
+        ctx.fillStyle=ctx.strokeStyle='#102557';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.lineJoin=ctx.lineCap='round';
+        [...legends.keys()].forEach((key,i)=>{
+          const row=action(key);
+          if(!row)return;
+          const x=i%8*256+128,y=Math.floor(i/8)*100+50;
+          const label=key.userData.label;
+          const caption=captions[key.name];
+          const path=row.querySelector('.manual-icon path').getAttribute('d');
+          ctx.font='bold 39px "Segoe UI",sans-serif';
+          ctx.fillText(label==='Backspace'?'⌫':label,x-40,y,61);
+          if(caption){
+            ctx.font='bold 43px "Segoe UI",sans-serif';
+            ctx.fillText(caption,x+32,y,78);
+          }else{
+            ctx.save();
+            ctx.translate(x-3,y-36);ctx.scale(3,3);
+            ctx.lineWidth=2.2;
+            ctx.stroke(new Path2D(path));
+            ctx.restore();
+          }
+        });
+      });
+      const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+      disposables.add(material);disposables.add(map);
+      return material;
+    }
+    function describeKey(key){
+      const row=key&&action(key);
+      if(!row){showHint();return;}
+      const lines=[...row.querySelectorAll('.manual-action')];
+      const selected=key.name==='KeyA'?[lines[0]]:key.name==='KeyS'?[lines[1]]:lines;
+      const text=selected.map(line=>[...line.children].map(item=>item.textContent).join(' ')).join('  /  ');
+      const name=row.dataset.key==='A / S'?key.userData.label:row.dataset.key;
+      hint.textContent='Fn + '+name+'  ·  '+text+(key.name==='Escape'?' · 3 s':'');
+    }
     function normal(key){
       if(counts.has(key))return heatColors[Math.min(counts.get(key),heatColors.length)-1];
       if(effect()!=='off')return key.userData.lit;
       return guide&&(key.name==='Fn'||action(key))?shortcut:materials.cap;
     }
     function repaintKeys(){
+      hoveredKey=undefined;
+      if(guide&&!fnInk)fnInk=makeFnInk();
+      for(const [key,plane] of legends)plane.material=guide&&action(key)?fnInk:ink;
       for(const key of keys.values())if(!presses.has(key))key.material=normal(key);
       request();
     }
@@ -615,7 +662,7 @@
       };
       hint.textContent=captions[mode]||(effect()==='ripple'?'点击或敲击按键，查看灯光涟漪':
         tracking?'敲击越多，颜色越暖。关闭热力图或弹窗后清空。':
-        guide?'点击高亮键查看 Fn 功能':'拖动旋转 · 滚轮或双指缩放 · 点 Fn 查看快捷键');
+        guide?'悬停或点击高亮键查看功能 · 再按 Fn 退出':'拖动旋转 · 滚轮或双指缩放 · 点 Fn 查看快捷键');
     }
     listen(heat,'click',()=>{
       tracking=!tracking;guide=false;counts.clear();
@@ -690,24 +737,20 @@
 
     function press(key,held){
       if(!key)return;
+      hoveredKey=undefined;
       if(!reduced&&effect()==='ripple')lighting.trigger(key);
       const state=presses.get(key)||{value:0};
       state.held=held;state.until=performance.now()+130;
       presses.set(key,state);key.material=pressed;
       if(tracking){
         counts.set(key,(counts.get(key)||0)+1);
-      }else if(!held){
+      }else if(!held||guide||key.name==='Fn'){
         if(key.name==='Fn'){
           guide=!guide;
           repaintKeys();
-          showHint();
-        }else{
-          const row=action(key);
-          if(row){
-            const text=[...row.querySelectorAll('.manual-action')].map(line=>[...line.children].map(item=>item.textContent).join(' ')).join('  /  ');
-            hint.textContent='Fn + '+row.dataset.key+'  ·  '+text;
-          }else showHint();
-        }
+          if(guide&&mode==='default')setView('top');
+          else showHint();
+        }else describeKey(key);
       }
       request();
     }
@@ -729,11 +772,11 @@
         return;
       }
       if(event.target===canvas&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
-      press(keys.get(event.code),true);
+      press(keys.get(event.key==='Fn'?'Fn':event.code),true);
     });
     listen(dialog,'keyup',event=>{
       if(event.code==='Space'&&heldSwitch){heldSwitch=false;request();}
-      const state=presses.get(keys.get(event.code));
+      const state=presses.get(keys.get(event.key==='Fn'?'Fn':event.code));
       if(state){state.held=false;request();}
     });
     listen(window,'blur',liftAll);
@@ -780,9 +823,23 @@
       if(pointers.size>1)for(const pointer of pointers.values())pointer.power=false;
       moved=pointers.size>1;
     });
+    listen(canvas,'pointerleave',()=>{
+      if(guide&&hoveredKey)showHint();
+      hoveredKey=undefined;
+    });
     listen(canvas,'pointermove',event=>{
       const prev=pointers.get(event.pointerId);
-      if(!prev)return;
+      if(!prev){
+        if(guide&&pose.pitch>0&&mode!=='switch'&&!pointers.size&&event.pointerType==='mouse'){
+          aim(event);
+          const key=ray.intersectObjects(hits,false)[0]?.object;
+          if(hoveredKey!==key){
+            hoveredKey=key;
+            describeKey(key===model.bezel?null:key);
+          }
+        }
+        return;
+      }
       const x=event.clientX,y=event.clientY,dx=x-prev.x,dy=y-prev.y;
       if(!moved&&Math.hypot(dx,dy)<4)return;
       moved=true;
